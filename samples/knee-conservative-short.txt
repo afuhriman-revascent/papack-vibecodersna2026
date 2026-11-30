@@ -1,0 +1,16 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Ellery, Midtown Sports Medicine
+Phone: 312-555-0154
+NPI: 1609482733
+Date: 11/29/2026
+
+Patient: Andy SIIM
+DOB: 04/12/1981
+Member ID: DEMO-61530
+ICD-10: M25.569 pain in unspecified knee
+
+Please schedule MRI left knee without contrast CPT 73721.
+Knee pain after a twisting injury 10 weeks ago. Intermittent swelling.
+Exam: mild effusion, stable ligaments.
+Tried 4 weeks of PT with minimal relief.

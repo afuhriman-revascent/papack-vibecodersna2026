@@ -1,0 +1,16 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Brennan, North Kittering ENT
+Phone: 312-555-0181
+NPI: 1659382042
+Date: 11/27/2026
+
+Patient: Sally SIIM
+DOB: 03/02/1974
+Member ID: DEMO-22011
+ICD-10: J32.9 sinusitis, unspecified
+
+Please schedule CT sinus without contrast CPT 70486.
+Sinus symptoms for 16 weeks: congestion, facial pressure, drainage.
+Daily fluticasone nasal steroid for 3 months.
+Saline irrigations only; no antimicrobial course to date.

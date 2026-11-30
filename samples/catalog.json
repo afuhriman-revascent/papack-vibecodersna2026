@@ -102,5 +102,13 @@
     "patientName": "Andy SIIM",
     "file": "messy-knee-handwritten.txt",
     "demo": false
-  }
+  },
+  {"id":"lumbar-commercial-clean","title":"Lumbar MRI, commercial, all criteria met","patientId":"siimjean","patientName":"Jean SIIM","file":"lumbar-commercial-clean.txt","demo":false},
+  {"id":"lumbar-medicare-short-pt","title":"Lumbar MRI, Medicare, PT under 6 weeks","patientId":"siimandy","patientName":"Andy SIIM","file":"lumbar-medicare-short-pt.txt","demo":false},
+  {"id":"knee-conservative-short","title":"Knee MRI, PT under 6 weeks, no X-ray on file","patientId":"siimandy","patientName":"Andy SIIM","file":"knee-conservative-short.txt","demo":false},
+  {"id":"sinus-duration-short","title":"CT sinus, symptoms under 12 weeks","patientId":"siimsally","patientName":"Sally SIIM","file":"sinus-duration-short.txt","demo":false},
+  {"id":"sinus-no-antibiotic","title":"CT sinus, no antibiotic course","patientId":"siimsally","patientName":"Sally SIIM","file":"sinus-no-antibiotic.txt","demo":false},
+  {"id":"brain-med-fail-count","title":"MRI brain, only 1 medication failed","patientId":"siimjames","patientName":"James SIIM","file":"brain-med-fail-count.txt","demo":false},
+  {"id":"ct-head-no-acute","title":"CT head, no acute indication","patientId":"siimjames","patientName":"James SIIM","file":"ct-head-no-acute.txt","demo":false},
+  {"id":"mammo-age-under-40","title":"Screening mammo, patient under 40","patientId":"siimrosa","patientName":"Rosa SIIM","file":"mammo-age-under-40.txt","demo":false}
 ]

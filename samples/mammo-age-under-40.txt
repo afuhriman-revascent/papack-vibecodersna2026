@@ -1,0 +1,16 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Chen, Willowbrook Women's Health
+Phone: 312-555-0199
+NPI: 1234567893
+Date: 11/28/2026
+
+Patient: Rosa SIIM
+DOB: 06/09/1988
+Age: 38
+Member ID: DEMO-90412
+ICD-10: Z12.31
+
+Please schedule screening mammogram CPT 77067.
+Indication: annual screening, asymptomatic.
+Family history of breast cancer, mother age 61.

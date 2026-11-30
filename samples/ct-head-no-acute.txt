@@ -1,0 +1,14 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Patel, Calder Springs Neurology
+Phone: 312-555-0160
+NPI: 1987654321
+Date: 11/29/2026
+
+Patient: James SIIM
+Member ID: DEMO-77821
+ICD-10: R51.9 headache, unspecified
+
+Please schedule CT head without contrast CPT 70450.
+Gradual-onset headaches for 3 months, pressure-like, worse in the afternoon.
+No trauma, no fever.
