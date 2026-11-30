@@ -1,0 +1,18 @@
+---
+description: SIIM Hackathon server usage, data storage, and upload rules
+alwaysApply: true
+---
+
+# SIIM Hackathon server
+
+This project uses `https://hackathon.siim.org`. Before writing any client, read `AGENTS.md` and follow it. The rules below are requirements.
+
+- Send `apikey` (lowercase header) from `SIIM_API_KEY`. Never hard-code, log, print, or commit the key. Keys start with `siimrsna_` and expire Dec 2, 2026, 6:00 PM US Central.
+- Only these bases, with the trailing path: `/fhir/` (R5, default), `/fhir-r4/`, `/dicomweb/`, `/wadouri/` (legacy only).
+- Accept headers: FHIR `application/fhir+json`; QIDO-RS `application/dicom+json`; WADO-RS files `multipart/related; type=application/dicom`; rendered frames `image/png` or `image/jpeg`. STOW-RS is `POST /dicomweb/studies` with `Content-Type: multipart/related; type=application/dicom`.
+- Data on the server is synthetic or de-identified. Never upload real patient data.
+- Keep source files for anything you upload in this project. The server wipes uploads daily at 3:00 AM US Eastern (down for up to 10 minutes).
+- Cache downloads locally and reuse them. Do not fetch the same study twice in one session. Page with FHIR `_count` or QIDO `limit`/`offset`. Never crawl the server.
+- At most 4 requests in flight. FHIR bodies ≤ 10 MB. STOW bodies ≤ 100 MB; split larger studies.
+- Retry only `429` (wait `Retry-After`) and `502`/`503`/`504` (30–60s, a few times). Stop on `403`, `404`, and `413`. Use the Python client in `AGENTS.md` as the starting point.
+- Do not run scanners, fuzzers, or load tests against the server.
