@@ -1,0 +1,18 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Rowe, Rowe Orthopedics
+Phone: 312-555-0148
+NPI: 1497758544
+Date: 11/20/2026
+RE: Additional information you requested for Jean SIIM
+
+Patient: Jean SIIM
+DOB: 08/25/1950
+Member ID: DEMO-44198
+ICD-10: M54.5 low back pain
+
+Please schedule MRI lumbar spine CPT 72148.
+Low back pain for 4 months.
+Completed 6 weeks of physical therapy and daily naproxen without relief.
+New progressive weakness of the left ankle over the last 2 weeks.
+Exam 11/19: progressive neurologic deficit, left ankle dorsiflexion 4/5.

@@ -1,0 +1,18 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Okafor, Ashby Falls Orthopedics
+Phone: 312-555-0172
+NPI: 1824066223
+Date: 11/25/2026
+RE: Additional information you requested for Andy SIIM
+
+Patient: Andy SIIM
+DOB: 04/12/1981
+Member ID: DEMO-61530
+ICD-10: M25.561 pain in right knee
+
+Please schedule MRI right knee without contrast CPT 73721.
+Right knee pain since stepping off a curb 7 weeks ago. Swelling and catching.
+Exam: effusion, positive McMurray.
+X-ray right knee 11/03/2026: no acute fracture, small joint effusion.
+Treatment: 6 weeks of NSAIDs (ibuprofen 600 mg three times daily) and 4 weeks of physical therapy without relief.

@@ -24,6 +24,12 @@
       "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
     },
     {
+      "id": "npi",
+      "sentence": "Ordering provider NPI is present (10 digits).",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bNPI\\s*#?\\s*:?\\s*(\\d{10})\\b", "group": 1 }
+    },
+    {
       "id": "member-id",
       "sentence": "Member ID is present on the referral.",
       "missing": "blocking",

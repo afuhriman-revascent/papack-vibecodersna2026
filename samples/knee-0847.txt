@@ -1,0 +1,16 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Okafor, Ashby Falls Orthopedics
+Phone: 312-555-0172
+NPI:
+Date: 11/24/2026
+
+Patient: Andy SIIM
+DOB: 04/12/1981
+Member ID: DEMO-61530
+ICD-10: M25.569 pain in unspecified knee
+
+Please schedule MRI knee without contrast CPT 73721.
+Knee pain since stepping off a curb 7 weeks ago. Swelling and catching.
+Exam: effusion, positive McMurray.
+X-ray knee 11/03/2026: no acute fracture, small joint effusion.

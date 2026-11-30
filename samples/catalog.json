@@ -21,6 +21,86 @@
     "patientId": "siimjames",
     "patientName": "James SIIM",
     "file": "ct-head.txt",
+    "demo": true
+  },
+  {
+    "id": "rowe-lumbar-reply",
+    "title": "Dr. Rowe lumbar MRI, office reply",
+    "patientId": "siimjean",
+    "patientName": "Jean SIIM",
+    "file": "rowe-lumbar-reply.txt",
+    "demo": true
+  },
+  {
+    "id": "knee-0847",
+    "title": "Case 0847 knee MRI",
+    "patientId": "siimandy",
+    "patientName": "Andy SIIM",
+    "file": "knee-0847.txt",
+    "demo": true
+  },
+  {
+    "id": "knee-0847-reply",
+    "title": "Case 0847 knee MRI, office reply",
+    "patientId": "siimandy",
+    "patientName": "Andy SIIM",
+    "file": "knee-0847-reply.txt",
+    "demo": true
+  },
+  {
+    "id": "rowe-lumbar-medicare",
+    "title": "Lumbar MRI, Medicare Advantage payer",
+    "patientId": "siimandy",
+    "patientName": "Andy SIIM",
+    "file": "rowe-lumbar-medicare.txt",
+    "demo": true
+  },
+  {
+    "id": "ct-sinus",
+    "title": "CT sinus",
+    "patientId": "siimsally",
+    "patientName": "Sally SIIM",
+    "file": "ct-sinus.txt",
+    "demo": false
+  },
+  {
+    "id": "mri-brain-refractory",
+    "title": "MRI brain, refractory headache",
+    "patientId": "siimjames",
+    "patientName": "James SIIM",
+    "file": "mri-brain-refractory.txt",
+    "demo": false
+  },
+  {
+    "id": "mri-brain-no-contrast",
+    "title": "MRI brain, contrast not stated",
+    "patientId": "siimjames",
+    "patientName": "James SIIM",
+    "file": "mri-brain-no-contrast.txt",
+    "demo": false
+  },
+  {
+    "id": "lumbar-npi-missing",
+    "title": "Lumbar MRI, NPI missing",
+    "patientId": "siimjean",
+    "patientName": "Jean SIIM",
+    "file": "lumbar-npi-missing.txt",
+    "demo": false
+  },
+  {
+    "id": "messy-lumbar-ocr",
+    "title": "Lumbar MRI, OCR-damaged fax",
+    "patientId": "siimjean",
+    "patientName": "Jean SIIM",
+    "file": "messy-lumbar-ocr.txt",
+    "demo": false
+  },
+  {
+    "id": "messy-knee-handwritten",
+    "title": "Knee MRI, handwritten fax",
+    "patientId": "siimandy",
+    "patientName": "Andy SIIM",
+    "file": "messy-knee-handwritten.txt",
     "demo": false
   }
 ]

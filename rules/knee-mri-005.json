@@ -1,0 +1,63 @@
+{
+  "id": "KNEE-MRI-005",
+  "payer": "Demo Commercial",
+  "exam": "MRI knee",
+  "policy": "demo policy",
+  "cpts": ["73721", "73722", "73723"],
+  "citation": {
+    "title": "Demo commercial knee MRI policy",
+    "section": "5",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is MRI knee, CPT 73721, 73722 or 73723.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(7372[123])\\b", "group": 1 }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "npi",
+      "sentence": "Ordering provider NPI is present (10 digits).",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bNPI\\s*#?\\s*:?\\s*(\\d{10})\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(?:member|mbr)\\.?\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "laterality",
+      "sentence": "Laterality of the knee is stated (left, right or bilateral).",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(left|right|bilateral|lt|rt|bilat)\\.?\\s+knee\\b", "group": 1 }
+    },
+    {
+      "id": "exam-findings",
+      "sentence": "Exam findings suggest internal derangement.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(McMurray|locking|catching|mechanical symptoms|giving way|instability|effusion)\\b", "group": 1 }
+    },
+    {
+      "id": "x-ray",
+      "sentence": "Knee radiographs have been done.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(x-?rays?|radiographs?|XR)\\b", "group": 1 }
+    },
+    {
+      "id": "conservative-care",
+      "sentence": "At least 6 weeks of conservative care is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(\\d+)\\s*(?:weeks?|wks?)\\s+(?:of\\s+)?(?:conservative care|conservative therapy|physical therapy|PT|NSAIDs?|bracing)\\b", "group": 1, "min": 6 }
+    }
+  ]
+}

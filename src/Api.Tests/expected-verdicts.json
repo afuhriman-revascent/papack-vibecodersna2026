@@ -1,0 +1,121 @@
+[
+  {
+    "file": "rowe-lumbar.txt",
+    "ruleId": "LOW-BACK-004",
+    "verdict": "Cannot determine",
+    "verdictWithoutJudge": "Cannot determine",
+    "notMet": [
+      "conservative-care",
+      "red-flag",
+      "neuro-deficit"
+    ],
+    "note": "Five-minute demo. Two blocking gaps and one unknown."
+  },
+  {
+    "file": "screening-mammo.txt",
+    "ruleId": "SCREEN-MAMMO-002",
+    "verdict": "Auth not required",
+    "verdictWithoutJudge": "Auth not required",
+    "notMet": [],
+    "note": "Every exemption line is cited."
+  },
+  {
+    "file": "ct-head.txt",
+    "ruleId": "CT-HEAD-003",
+    "verdict": "Auth required",
+    "verdictWithoutJudge": "Auth required",
+    "notMet": [],
+    "note": "Acute indication is cited."
+  },
+  {
+    "file": "rowe-lumbar-reply.txt",
+    "ruleId": "LOW-BACK-004",
+    "verdict": "Auth required",
+    "verdictWithoutJudge": "Cannot determine",
+    "notMet": [],
+    "note": "Office reply closes the Rowe gaps. The neuro row is semantic, so Auth required needs the TypeSafe judge."
+  },
+  {
+    "file": "knee-0847.txt",
+    "ruleId": "KNEE-MRI-005",
+    "verdict": "Cannot determine",
+    "verdictWithoutJudge": "Cannot determine",
+    "notMet": [
+      "npi",
+      "laterality",
+      "conservative-care"
+    ],
+    "note": "Build-plan case 0847: NPI, laterality and conservative care missing."
+  },
+  {
+    "file": "knee-0847-reply.txt",
+    "ruleId": "KNEE-MRI-005",
+    "verdict": "Auth required",
+    "verdictWithoutJudge": "Auth required",
+    "notMet": [],
+    "note": "Office reply closes the three 0847 gaps."
+  },
+  {
+    "file": "rowe-lumbar-medicare.txt",
+    "ruleId": "LOW-BACK-MEDICARE-008",
+    "verdict": "Auth required",
+    "verdictWithoutJudge": "Auth required",
+    "notMet": [],
+    "note": "Payer line selects the Medicare rule, which needs no red flag. The commercial rule would block."
+  },
+  {
+    "file": "ct-sinus.txt",
+    "ruleId": "CT-SINUS-006",
+    "verdict": "Auth required",
+    "verdictWithoutJudge": "Auth required",
+    "notMet": [],
+    "note": "Chronic rhinosinusitis after nasal steroid and antibiotics."
+  },
+  {
+    "file": "mri-brain-refractory.txt",
+    "ruleId": "MRI-BRAIN-007",
+    "verdict": "Auth required",
+    "verdictWithoutJudge": "Auth required",
+    "notMet": [],
+    "note": "Refractory headache, two or more failed medications, neuro exam."
+  },
+  {
+    "file": "mri-brain-no-contrast.txt",
+    "ruleId": "MRI-BRAIN-007",
+    "verdict": "Cannot determine",
+    "verdictWithoutJudge": "Cannot determine",
+    "notMet": [
+      "contrast"
+    ],
+    "note": "CPT is present but contrast is never stated in words."
+  },
+  {
+    "file": "lumbar-npi-missing.txt",
+    "ruleId": "LOW-BACK-004",
+    "verdict": "Cannot determine",
+    "verdictWithoutJudge": "Cannot determine",
+    "notMet": [
+      "npi"
+    ],
+    "note": "Only the NPI is missing."
+  },
+  {
+    "file": "messy-lumbar-ocr.txt",
+    "ruleId": "LOW-BACK-004",
+    "verdict": "Cannot determine",
+    "verdictWithoutJudge": "Cannot determine",
+    "notMet": [
+      "npi",
+      "member-id"
+    ],
+    "note": "Known parser gap: OCR turned the NPI and Member ID labels into NPl and Mernber lD, so present data reads as missing."
+  },
+  {
+    "file": "messy-knee-handwritten.txt",
+    "ruleId": "KNEE-MRI-005",
+    "verdict": "Auth required",
+    "verdictWithoutJudge": "Auth required",
+    "notMet": [],
+    "note": "The knee rule accepts Rt, Mbr ID, CPT# and wks, so shorthand still passes."
+  }
+]

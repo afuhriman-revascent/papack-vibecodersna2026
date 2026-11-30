@@ -1,0 +1,18 @@
+FAX   NOV 25 2026 09:14   FROM 312 555 0133   P.1/1
+To: Riverslde Imaging Center
+From: Dr. Castillo, Fernvale Family Medicine
+Phone: 312-555-0133
+NPl: 1376405811
+Date: 11/25/2O26
+
+Patient: Jean SIIM
+DOB: O8/25/1950
+Mernber lD: DEMO-44198
+ICD-10: M54.50 low back pain
+
+Please schedu1e MRI lumbar spine CPT 72148.
+Pt c/o lovv back pa1n x 10 wks, wlth night pain.
+Completed 8 weeks of PT, no re1ief.
+History of cancer (breast, 2019).
+Exam: no focal neurologic deficit.
+(scanned copy - text recovered by OCR)

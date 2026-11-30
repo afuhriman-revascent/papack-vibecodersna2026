@@ -6,8 +6,14 @@ using PaPack.Api.Siim;
 if (args.Contains("write-sample"))
 {
     var repo = FindRoot(Directory.GetCurrentDirectory());
-    var fax = File.ReadAllText(Path.Combine(repo, "samples", "rowe-lumbar.txt")).Replace("\r\n", "\n").Trim();
-    File.WriteAllBytes(Path.Combine(repo, "samples", "rowe-lumbar.pdf"), PdfPlainText.Write(fax));
+    foreach (var name in SamplePdfs.TextLayer)
+    {
+        var fax = File.ReadAllText(Path.Combine(repo, "samples", $"{name}.txt")).Replace("\r\n", "\n").Trim();
+        File.WriteAllBytes(Path.Combine(repo, "samples", $"{name}.pdf"), PdfPlainText.Write(fax));
+    }
+
+    // A page with no text, standing in for an image-only scan. Intake answers 422 and the agent moves it to rejected.
+    File.WriteAllBytes(Path.Combine(repo, "samples", $"{SamplePdfs.NoTextLayer}.pdf"), PdfPlainText.Write(""));
     return;
 }
 
@@ -194,6 +200,12 @@ public sealed class SampleFax
     public string PatientName { get; set; } = "";
     public string File { get; set; } = "";
     public bool Demo { get; set; }
+}
+
+public static class SamplePdfs
+{
+    public static readonly string[] TextLayer = ["rowe-lumbar", "rowe-lumbar-reply", "knee-0847", "knee-0847-reply"];
+    public const string NoTextLayer = "scanned-no-text";
 }
 
 public partial class Program;
