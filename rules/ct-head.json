@@ -1,0 +1,39 @@
+{
+  "id": "CT-HEAD-003",
+  "payer": "Demo Commercial",
+  "exam": "CT head",
+  "policy": "demo policy",
+  "cpts": ["70450"],
+  "citation": {
+    "title": "Demo commercial CT head policy",
+    "section": "3",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is CT head, CPT 70450.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(70450)\\b", "group": 1, "expect": "70450" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "acute",
+      "sentence": "An acute indication is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(worst headache|thunderclap|sudden onset|acute onset|stroke)\\b", "group": 1 }
+    }
+  ]
+}

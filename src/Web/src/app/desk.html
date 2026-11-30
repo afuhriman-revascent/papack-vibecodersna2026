@@ -1,0 +1,227 @@
+<app-shell>
+  <main class="main">
+    <p class="lead">Five steps. The bar at the bottom is the next thing to do.</p>
+
+    @if (trace()?.source === 'print') {
+      <div class="banner banner--hold" role="status">
+        Print delivery from {{ office() }}. The fax is already read.
+      </div>
+    }
+
+    <mat-stepper class="pp-stepper" linear [selectedIndex]="step()" (selectedIndexChange)="step.set($event)">
+      <mat-step [completed]="passed(0)">
+        <ng-template matStepLabel>Fax</ng-template>
+        <div class="step-copy">
+          <h2>Start with the fax in front of you.</h2>
+          <p>Load a sample, upload a PDF, or paste the text. Then read it.</p>
+        </div>
+        <div class="choice-grid">
+          <button type="button" class="choice pp-card" (click)="load('rowe-lumbar')">
+            <span class="eyebrow">Five-minute demo</span>
+            <span class="name">Dr. Rowe lumbar MRI</span>
+            <span class="meta">Jean SIIM · CPT 72148 · two blocking gaps and one unknown</span>
+          </button>
+          <button type="button" class="choice pp-card" (click)="load('screening-mammo')">
+            <span class="eyebrow">Second sample</span>
+            <span class="name">Screening mammography</span>
+            <span class="meta">Sally SIIM · CPT 77067 · auth not required when age and screening are cited</span>
+          </button>
+        </div>
+        <div class="or-row">
+          <button mat-stroked-button type="button" (click)="file.click()">
+            <mat-icon>file_upload</mat-icon>
+            Upload a PDF or text file
+          </button>
+          <input #file class="hidden-file" type="file" accept=".pdf,.txt,text/plain,application/pdf" (change)="onFile($event)" />
+        </div>
+        <mat-form-field appearance="outline" class="fax-field">
+          <mat-label>Or paste the fax</mat-label>
+          <textarea matInput rows="8" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+        </mat-form-field>
+      </mat-step>
+
+      <mat-step [completed]="passed(1)">
+        <ng-template matStepLabel>Gaps</ng-template>
+        @if (trace(); as current) {
+          <div [class]="verdictClass()" role="status">
+            <span [class]="chipClass(current.verdict === 'Auth not required' ? 'met' : current.verdict === 'Auth required' ? 'unknown' : 'blocking')">
+              {{ current.verdict }}
+            </span>
+            <h2>{{ current.exam || 'No exam on file' }}</h2>
+            <p>{{ current.detail }}</p>
+          </div>
+          <div class="columns">
+            <section class="pp-card block">
+              <h2>Ask the office about these</h2>
+              @if (current.checklist.length === 0) {
+                <p class="pp-muted">Nothing is missing. This fax already answers the rule.</p>
+              } @else {
+                <ul class="gap-list">
+                  @for (item of current.checklist; track item.criterionId) {
+                    <li class="gap-item">
+                      <span [class]="chipClass(item.status)">{{ statusLabel(item.status) }}</span>
+                      <span class="sentence">{{ item.sentence }}</span>
+                      <span class="why">{{ item.ruleId }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+            </section>
+            <section class="pp-card block">
+              <h2>Fax</h2>
+              <pre class="fax">@for (line of faxLines(current.text); track $index) {<span [class.cited]="citedLines().includes($index + 1)">{{ line + '\n' }}</span>}</pre>
+            </section>
+          </div>
+        }
+      </mat-step>
+
+      <mat-step [completed]="passed(2)">
+        <ng-template matStepLabel>Ask</ng-template>
+        @if (trace(); as current) {
+          <article class="pp-card document">
+            <p class="eyebrow">Gap request</p>
+            <h1>To: {{ office() }}</h1>
+            @if (current.checklist.length === 0) {
+              <p>Nothing to send. The fax already answers {{ current.ruleId || 'the rule' }}.</p>
+            } @else {
+              <p>We cannot complete prior authorization until you answer the items below.</p>
+              <ol class="letter-list">
+                @for (item of current.checklist; track item.criterionId) {
+                  <li>{{ item.sentence }} ({{ item.ruleId }})</li>
+                }
+              </ol>
+            }
+          </article>
+        }
+      </mat-step>
+
+      <mat-step [completed]="passed(3)">
+        <ng-template matStepLabel>Citations</ng-template>
+        @if (trace(); as current) {
+          <div class="step-copy">
+            <h2>This is the policy file, cited line by line.</h2>
+            <p>A missing line stays missing. The verdict does not come from a model.</p>
+          </div>
+          <section class="pp-card block">
+            <div class="or-row">
+              <button mat-stroked-button type="button" (click)="openRule()" [disabled]="!current.ruleId">
+                <mat-icon>code</mat-icon>
+                Open {{ current.ruleId || 'rule' }} JSON
+              </button>
+              <button mat-stroked-button type="button" (click)="priorStudies()">
+                <mat-icon>history</mat-icon>
+                Prior studies
+              </button>
+            </div>
+            <table mat-table [dataSource]="current.criteria" class="pp-table">
+              <ng-container matColumnDef="ruleId">
+                <th mat-header-cell *matHeaderCellDef>Rule</th>
+                <td mat-cell *matCellDef="let row">{{ row.ruleId }}</td>
+              </ng-container>
+              <ng-container matColumnDef="section">
+                <th mat-header-cell *matHeaderCellDef>Section</th>
+                <td mat-cell *matCellDef="let row">{{ row.section }}</td>
+              </ng-container>
+              <ng-container matColumnDef="sentence">
+                <th mat-header-cell *matHeaderCellDef>Criterion</th>
+                <td mat-cell *matCellDef="let row">{{ row.sentence }}</td>
+              </ng-container>
+              <ng-container matColumnDef="status">
+                <th mat-header-cell *matHeaderCellDef>Status</th>
+                <td mat-cell *matCellDef="let row">
+                  <span [class]="chipClass(row.status)">{{ statusLabel(row.status) }}</span>
+                </td>
+              </ng-container>
+              <ng-container matColumnDef="line">
+                <th mat-header-cell *matHeaderCellDef>Line</th>
+                <td mat-cell *matCellDef="let row">{{ row.line }}</td>
+              </ng-container>
+              <ng-container matColumnDef="quote">
+                <th mat-header-cell *matHeaderCellDef>Fax quote</th>
+                <td mat-cell *matCellDef="let row" class="quote">{{ row.quote }}</td>
+              </ng-container>
+              <tr mat-header-row *matHeaderRowDef="columns"></tr>
+              <tr mat-row *matRowDef="let row; columns: columns"></tr>
+            </table>
+            @if (studies().length) {
+              <h2>Prior studies{{ patientName() ? ' for ' + patientName() : '' }}</h2>
+              <ul class="study-list">
+                @for (study of studies(); track study.id) {
+                  <li>{{ study.modalities }} {{ study.description }} {{ study.started }}</li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </mat-step>
+
+      <mat-step>
+        <ng-template matStepLabel>Packet</ng-template>
+        @if (trace(); as current) {
+          <article class="pp-card document">
+            <p class="eyebrow">Payer packet</p>
+            <h1>{{ current.exam || 'Prior authorization packet' }}</h1>
+            <p>{{ current.verdict }}. {{ current.detail }}</p>
+            @if (current.checklist.length === 0) {
+              <p>Nothing is missing.</p>
+            } @else {
+              <h2>Still open</h2>
+              <ol class="letter-list">
+                @for (item of current.checklist; track item.criterionId) {
+                  <li>{{ statusLabel(item.status) }}: {{ item.sentence }}</li>
+                }
+              </ol>
+            }
+          </article>
+        }
+      </mat-step>
+    </mat-stepper>
+  </main>
+
+  <div class="sticky-bar no-print">
+    <div class="sticky-copy" role="status">{{ guidance() }}</div>
+    <div class="sticky-actions">
+      @if (busy()) {
+        <mat-spinner diameter="22"></mat-spinner>
+      }
+      @switch (step()) {
+        @case (0) {
+          <button mat-flat-button class="pp-btn-primary" type="button" [disabled]="busy() || !text().trim()" (click)="readFax()">
+            Read this fax
+          </button>
+        }
+        @case (1) {
+          @if (!trace()?.ruleId) {
+            <button mat-stroked-button type="button" (click)="go(0)">Read a different fax</button>
+          } @else if (gaps() === 0) {
+            <button mat-flat-button class="pp-btn-primary" type="button" (click)="go(3)">Show the citations</button>
+          } @else {
+            <button mat-flat-button class="pp-btn-primary" type="button" (click)="go(2)">
+              Ask {{ office() }}
+            </button>
+          }
+        }
+        @case (2) {
+          @if (gaps() > 0) {
+            <button mat-stroked-button type="button" (click)="gap()">
+              <mat-icon>print</mat-icon>
+              Print the gap request
+            </button>
+          }
+          <button mat-flat-button class="pp-btn-primary" type="button" (click)="go(3)">Show the citations</button>
+        }
+        @case (3) {
+          <button mat-flat-button class="pp-btn-primary" type="button" [disabled]="!trace()?.ruleId" (click)="go(4)">
+            Build the payer packet
+          </button>
+        }
+        @default {
+          <button mat-flat-button class="pp-btn-primary" type="button" [disabled]="!trace()?.ruleId" (click)="packet()">
+            <mat-icon>print</mat-icon>
+            Print the packet
+          </button>
+        }
+      }
+    </div>
+  </div>
+</app-shell>

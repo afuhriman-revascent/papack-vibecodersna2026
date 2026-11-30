@@ -1,0 +1,16 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Rowe, Rowe Orthopedics
+Phone: 312-555-0148
+NPI: 1497758544
+Date: 11/18/2026
+
+Patient: Jean SIIM
+DOB: 08/25/1950
+Member ID: DEMO-44198
+ICD-10: M54.5 low back pain
+
+Please schedule MRI lumbar spine CPT 72148.
+Complains of low back pain for several months. Has been seen in clinic.
+No other history on this sheet.
+Please call our office with questions.

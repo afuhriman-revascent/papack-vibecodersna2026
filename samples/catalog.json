@@ -1,0 +1,26 @@
+[
+  {
+    "id": "rowe-lumbar",
+    "title": "Dr. Rowe lumbar MRI",
+    "patientId": "siimjean",
+    "patientName": "Jean SIIM",
+    "file": "rowe-lumbar.txt",
+    "demo": true
+  },
+  {
+    "id": "screening-mammo",
+    "title": "Screening mammography",
+    "patientId": "siimsally",
+    "patientName": "Sally SIIM",
+    "file": "screening-mammo.txt",
+    "demo": true
+  },
+  {
+    "id": "ct-head",
+    "title": "CT head",
+    "patientId": "siimjames",
+    "patientName": "James SIIM",
+    "file": "ct-head.txt",
+    "demo": false
+  }
+]

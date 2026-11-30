@@ -1,0 +1,58 @@
+{
+  "id": "LOW-BACK-004",
+  "payer": "Demo Commercial",
+  "exam": "MRI lumbar spine",
+  "policy": "demo policy",
+  "cpts": ["72148"],
+  "citation": {
+    "title": "Demo commercial lumbar MRI policy",
+    "section": "4",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is MRI lumbar spine, CPT 72148.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(72148)\\b", "group": 1, "expect": "72148" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "diagnosis",
+      "sentence": "A diagnosis or indication is present.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(low back pain)", "group": 1 }
+    },
+    {
+      "id": "conservative-care",
+      "sentence": "Duration of conservative care is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(\\d+\\s*(?:weeks?|months?)\\s+(?:of\\s+)?(?:conservative care|conservative therapy|physical therapy|\\bPT\\b))", "group": 1 }
+    },
+    {
+      "id": "red-flag",
+      "sentence": "A red-flag symptom is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(cauda equina|saddle anesthesia|saddle anaesthesia|progressive weakness|bowel or bladder|history of cancer|intravenous drug|major trauma|fever with back pain)\\b", "group": 1 }
+    },
+    {
+      "id": "neuro-deficit",
+      "sentence": "Whether a progressive neurologic deficit is present.",
+      "missing": "unknown",
+      "semantic": true,
+      "extract": { "pattern": "(?i)\\b(progressive neurologic deficit|progressive neurological deficit|neurologic deficit|neurological deficit|no focal neurologic deficit)\\b", "group": 1 }
+    }
+  ]
+}

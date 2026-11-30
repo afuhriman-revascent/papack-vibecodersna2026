@@ -1,0 +1,13 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Chen
+Phone: 312-555-0199
+NPI: 1234567893
+Patient: Sally SIIM
+DOB: 03/02/1974
+Age: 52
+Member ID: DEMO-22011
+ICD-10: Z12.31
+
+Please schedule screening mammogram CPT 77067.
+Indication: annual screening, asymptomatic.

@@ -1,0 +1,11 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Patel
+Phone: 312-555-0160
+NPI: 1987654321
+Patient: James SIIM
+Member ID: DEMO-77821
+ICD-10: R51.9
+
+Please schedule CT head CPT 70450.
+Indication: sudden onset worst headache of life, two hours ago.

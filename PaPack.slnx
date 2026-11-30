@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Agent/">
+    <Project Path="src/Agent/PaPack.Agent.csproj" />
+  </Folder>
+  <Folder Name="/src/Api.Tests/">
+    <Project Path="src/Api.Tests/PaPack.Tests.csproj" />
+  </Folder>
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/PaPack.Api.csproj" />
+  </Folder>
+</Solution>

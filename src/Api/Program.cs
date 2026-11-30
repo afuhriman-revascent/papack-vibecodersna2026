@@ -1,0 +1,199 @@
+using System.Text.Json;
+using PaPack.Api.Evaluation;
+using PaPack.Api.Printing;
+using PaPack.Api.Siim;
+
+if (args.Contains("write-sample"))
+{
+    var repo = FindRoot(Directory.GetCurrentDirectory());
+    var fax = File.ReadAllText(Path.Combine(repo, "samples", "rowe-lumbar.txt")).Replace("\r\n", "\n").Trim();
+    File.WriteAllBytes(Path.Combine(repo, "samples", "rowe-lumbar.pdf"), PdfPlainText.Write(fax));
+    return;
+}
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddHttpClient();
+
+var root = FindRoot(builder.Environment.ContentRootPath);
+var rulesPath = FirstExisting(builder.Configuration["Paths:Rules"], Path.Combine(root, "rules"));
+var samplesPath = FirstExisting(builder.Configuration["Paths:Samples"], Path.Combine(root, "samples"));
+var dataPath = FirstExisting(builder.Configuration["Paths:Data"], Path.Combine(root, "data"));
+Directory.CreateDirectory(dataPath);
+
+var catalog = new RuleCatalog(rulesPath);
+var samples = JsonSerializer.Deserialize<List<SampleFax>>(
+    File.ReadAllText(Path.Combine(samplesPath, "catalog.json")),
+    new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+var engine = new ReferralEngine();
+var prints = new PrintStore(dataPath);
+var gate = new SemaphoreSlim(4, 4);
+
+builder.Services.AddSingleton(catalog);
+builder.Services.AddSingleton(engine);
+builder.Services.AddSingleton(prints);
+builder.Services.AddSingleton(samples);
+builder.Services.AddSingleton(gate);
+builder.Services.AddHttpClient<SiimClient>();
+builder.Services.AddHttpClient<IClinicalJudge, TypeSafeJudge>();
+
+var app = builder.Build();
+
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+
+app.MapGet("/api/samples", (List<SampleFax> sampleList) =>
+    sampleList.Where(sample => sample.Demo).Select(sample => new { sample.Id, sample.Title, sample.PatientId }));
+
+app.MapGet("/api/samples/{id}", (string id, List<SampleFax> sampleList) =>
+{
+    var sample = sampleList.FirstOrDefault(item => item.Id == id);
+    if (sample is null)
+    {
+        return Results.NotFound();
+    }
+
+    var text = File.ReadAllText(Path.Combine(samplesPath, sample.File));
+    return Results.Ok(new { sample.Id, sample.Title, sample.PatientId, sample.PatientName, text });
+});
+
+app.MapGet("/api/rules/{id}", (string id, RuleCatalog rules) =>
+{
+    var rule = rules.Find(id);
+    return rule is null ? Results.NotFound() : Results.Text(rule.RawJson, "application/json");
+});
+
+app.MapPost("/api/evaluations", async (EvaluationRequest request, ReferralEngine referralEngine, RuleCatalog rules, IClinicalJudge judge, CancellationToken cancellationToken) =>
+{
+    if (string.IsNullOrWhiteSpace(request.Text))
+    {
+        return Results.BadRequest(new { error = "Paste the fax text." });
+    }
+
+    var trace = await referralEngine.EvaluateAsync(
+        request.Text,
+        rules.Rules,
+        judge,
+        request.Source ?? "paste",
+        request.OfficeName,
+        request.PatientId,
+        cancellationToken);
+    return Results.Ok(trace);
+});
+
+app.MapPost("/api/prints/{kind}", (string kind, EvaluationTrace trace, PrintStore store) =>
+{
+    if (kind is not ("gap" or "packet"))
+    {
+        return Results.BadRequest(new { error = "Print kind must be gap or packet." });
+    }
+
+    return Results.Text(store.Save(kind, trace), "text/html");
+});
+
+app.MapPost("/api/extract", async (HttpRequest request, CancellationToken cancellationToken) =>
+{
+    if (!request.HasFormContentType)
+    {
+        return Results.BadRequest(new { error = "Drop a PDF file." });
+    }
+
+    var form = await request.ReadFormAsync(cancellationToken);
+    var file = form.Files.GetFile("file");
+    if (file is null)
+    {
+        return Results.BadRequest(new { error = "Drop a PDF file." });
+    }
+
+    await using var buffer = new MemoryStream();
+    await file.CopyToAsync(buffer, cancellationToken);
+    var text = PdfPlainText.Read(buffer.ToArray());
+    return text is null
+        ? Results.UnprocessableEntity(new { error = "This PDF has no text layer. Paste the text." })
+        : Results.Ok(new { text });
+});
+
+app.MapPost("/api/intake", async (HttpRequest request, ReferralEngine referralEngine, RuleCatalog rules, IClinicalJudge judge, PrintStore store, IConfiguration configuration, CancellationToken cancellationToken) =>
+{
+    var expected = configuration["INTAKE_TOKEN"];
+    if (string.IsNullOrWhiteSpace(expected) || request.Headers["X-Intake-Token"] != expected)
+    {
+        return Results.Unauthorized();
+    }
+
+    if (!request.HasFormContentType)
+    {
+        return Results.BadRequest(new { error = "Send the print job as a file." });
+    }
+
+    var form = await request.ReadFormAsync(cancellationToken);
+    var file = form.Files.GetFile("file");
+    if (file is null)
+    {
+        return Results.BadRequest(new { error = "The print job had no file." });
+    }
+
+    await using var buffer = new MemoryStream();
+    await file.CopyToAsync(buffer, cancellationToken);
+    var text = PdfPlainText.Read(buffer.ToArray());
+    if (text is null)
+    {
+        return Results.UnprocessableEntity(new { error = "This PDF has no text layer. Paste the text." });
+    }
+
+    var office = form["office"].ToString();
+    var trace = await referralEngine.EvaluateAsync(text, rules.Rules, judge, "print", string.IsNullOrWhiteSpace(office) ? "Ordering office" : office, null, cancellationToken);
+    store.Remember(trace);
+    return Results.Ok(trace);
+});
+
+app.MapGet("/api/deliveries", (PrintStore store) => store.Recent());
+
+app.MapGet("/api/prior-studies", async (string patient, SiimClient siim, CancellationToken cancellationToken) =>
+{
+    if (string.IsNullOrWhiteSpace(patient))
+    {
+        return Results.BadRequest(new { error = "Name the patient id." });
+    }
+
+    return Results.Ok(await siim.GetStudiesAsync(patient, cancellationToken));
+});
+
+app.Run();
+
+static string FindRoot(string start)
+{
+    var dir = new DirectoryInfo(start);
+    while (dir is not null)
+    {
+        if (Directory.Exists(Path.Combine(dir.FullName, "rules")))
+        {
+            return dir.FullName;
+        }
+
+        dir = dir.Parent;
+    }
+
+    return start;
+}
+
+static string FirstExisting(string? configured, string fallback) =>
+    string.IsNullOrWhiteSpace(configured) ? fallback : configured;
+
+public sealed class EvaluationRequest
+{
+    public string Text { get; set; } = "";
+    public string? Source { get; set; }
+    public string? OfficeName { get; set; }
+    public string? PatientId { get; set; }
+}
+
+public sealed class SampleFax
+{
+    public string Id { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string PatientId { get; set; } = "";
+    public string PatientName { get; set; } = "";
+    public string File { get; set; } = "";
+    public bool Demo { get; set; }
+}
+
+public partial class Program;

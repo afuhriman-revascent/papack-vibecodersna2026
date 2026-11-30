@@ -1,0 +1,45 @@
+{
+  "id": "SCREEN-MAMMO-002",
+  "payer": "Demo Commercial",
+  "exam": "Screening mammography",
+  "policy": "demo policy",
+  "cpts": ["77067"],
+  "citation": {
+    "title": "Demo commercial screening mammography policy",
+    "section": "2",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-not-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is screening mammography, CPT 77067.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(77067)\\b", "group": 1, "expect": "77067" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "age",
+      "sentence": "Patient age is documented and is 40 or older.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bage\\s*[:#]?\\s*(\\d{1,3})\\b", "group": 1, "min": 40 }
+    },
+    {
+      "id": "screening",
+      "sentence": "The indication is screening.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(annual screening|screening mammogram|screening)\\b", "group": 1 }
+    }
+  ]
+}

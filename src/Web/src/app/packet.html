@@ -1,0 +1,47 @@
+<app-shell>
+  <main class="document-page">
+    <p class="no-print back"><a mat-button routerLink="/desk"><mat-icon>arrow_back</mat-icon> Back to the desk</a></p>
+    @if (pack.trace(); as current) {
+      <article class="pp-card document">
+        <p class="eyebrow">Prior authorization packet</p>
+        <h1>{{ current.exam || 'Prior authorization packet' }}</h1>
+        <p>{{ current.verdict }}. {{ current.detail }}</p>
+
+        <h2>Checklist</h2>
+        @if (current.checklist.length === 0) {
+          <p>Nothing is missing.</p>
+        } @else {
+          <ol class="letter-list">
+            @for (item of current.checklist; track item.criterionId) {
+              <li>{{ item.status }}: {{ item.sentence }}</li>
+            }
+          </ol>
+        }
+
+        <h2>Criteria</h2>
+        <ol class="letter-list">
+          @for (row of current.criteria; track row.criterionId) {
+            <li>
+              {{ row.ruleId }} section {{ row.section }}: {{ row.sentence }} — {{ row.status }}
+              @if (row.line) {
+                line {{ row.line }}: {{ row.quote }}
+              }
+            </li>
+          }
+        </ol>
+
+        <h2>Fax</h2>
+        <pre class="fax">@for (line of lines(current.text); track $index) {<span [class.cited]="cited($index + 1)">{{ line + '\n' }}</span>}</pre>
+
+        <div class="actions no-print">
+          <button mat-flat-button class="pp-btn-primary" type="button" (click)="print()">
+            <mat-icon>print</mat-icon>
+            Print
+          </button>
+        </div>
+      </article>
+    } @else {
+      <p>Load a fax on the desk first.</p>
+    }
+  </main>
+</app-shell>
