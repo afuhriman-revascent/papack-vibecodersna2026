@@ -1,0 +1,52 @@
+{
+  "id": "LOW-BACK-MEDICARE-008",
+  "payer": "Demo Medicare Advantage",
+  "payerMatch": "(?i)\\b(Harborline|Medicare)\\b",
+  "exam": "MRI lumbar spine",
+  "policy": "demo policy",
+  "cpts": ["72148"],
+  "citation": {
+    "title": "Demo Medicare Advantage lumbar MRI policy",
+    "section": "8",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is MRI lumbar spine, CPT 72148.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(72148)\\b", "group": 1, "expect": "72148" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "npi",
+      "sentence": "Ordering provider NPI is present (10 digits).",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bNPI\\s*#?\\s*:?\\s*(\\d{10})\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "diagnosis",
+      "sentence": "A diagnosis or indication is present.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(low back pain)", "group": 1 }
+    },
+    {
+      "id": "conservative-care",
+      "sentence": "At least 6 weeks of conservative care is documented. A red flag is not required by this payer.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(\\d+)\\s*(?:weeks?|wks?)\\s+(?:of\\s+)?(?:conservative care|conservative therapy|physical therapy|PT)\\b", "group": 1, "min": 6 }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Patel, Calder Springs Neurology
+Phone: 312-555-0160
+NPI: 1987654321
+Date: 11/22/2026
+
+Patient: James SIIM
+Member ID: DEMO-77821
+ICD-10: G43.719 chronic migraine without aura, intractable
+
+Please schedule MRI brain without and with contrast CPT 70553.
+Daily headaches for 16 weeks, now intractable.
+Failed 3 preventive medications (topiramate, propranolol, amitriptyline) and sumatriptan.
+Neurologic exam 11/21: nonfocal, no papilledema.

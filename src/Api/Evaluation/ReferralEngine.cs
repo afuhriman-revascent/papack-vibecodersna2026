@@ -16,9 +16,7 @@ public sealed class ReferralEngine
         CancellationToken cancellationToken)
     {
         var cpt = CptPattern.Match(text);
-        var rule = cpt.Success
-            ? rules.FirstOrDefault(item => item.Pack.Cpts.Contains(cpt.Groups[1].Value))
-            : null;
+        var rule = cpt.Success ? Select(text, cpt.Groups[1].Value, rules) : null;
 
         if (rule is null)
         {
@@ -132,6 +130,15 @@ public sealed class ReferralEngine
             ClinicalJudgment.NeedsReview => "needs review",
             _ => "not configured",
         };
+    }
+
+    public static LoadedRule? Select(string text, string cpt, IReadOnlyList<LoadedRule> rules)
+    {
+        var candidates = rules.Where(item => item.Pack.Cpts.Contains(cpt)).ToList();
+        return candidates.FirstOrDefault(item =>
+                   !string.IsNullOrWhiteSpace(item.Pack.PayerMatch)
+                   && Regex.IsMatch(text, item.Pack.PayerMatch, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1)))
+               ?? candidates.FirstOrDefault(item => string.IsNullOrWhiteSpace(item.Pack.PayerMatch));
     }
 
     private static TextSpan? Find(string text, ExtractSpec extract)

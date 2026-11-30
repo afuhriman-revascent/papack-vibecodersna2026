@@ -1,0 +1,15 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Patel, Calder Springs Neurology
+Phone: 312-555-0160
+NPI: 1987654321
+Date: 11/26/2026
+
+Patient: James SIIM
+Member ID: DEMO-77821
+ICD-10: R51.9 headache, unspecified
+
+Please schedule MRI brain CPT 70551.
+Headaches for 14 weeks, worse in the morning.
+Failed 2 preventive medications (topiramate, nortriptyline).
+Neurologic exam 11/25: nonfocal.

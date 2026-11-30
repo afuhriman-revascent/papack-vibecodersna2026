@@ -1,0 +1,57 @@
+{
+  "id": "CT-SINUS-006",
+  "payer": "Demo Commercial",
+  "exam": "CT sinus",
+  "policy": "demo policy",
+  "cpts": ["70486", "70487", "70488"],
+  "citation": {
+    "title": "Demo commercial CT sinus policy",
+    "section": "6",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is CT sinus, CPT 70486, 70487 or 70488.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(7048[678])\\b", "group": 1 }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "npi",
+      "sentence": "Ordering provider NPI is present (10 digits).",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bNPI\\s*#?\\s*:?\\s*(\\d{10})\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(?:member|mbr)\\.?\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "duration",
+      "sentence": "Sinus symptoms have lasted at least 12 weeks.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bsymptoms?\\s+(?:for\\s+)?(\\d+)\\s*(?:weeks?|wks?)\\b", "group": 1, "min": 12 }
+    },
+    {
+      "id": "nasal-steroid",
+      "sentence": "A course of intranasal corticosteroid is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(nasal steroid|intranasal (?:cortico)?steroid|fluticasone|mometasone|budesonide)\\b", "group": 1 }
+    },
+    {
+      "id": "antibiotic",
+      "sentence": "At least one course of antibiotics is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(antibiotics?|amoxicillin|amox-clav|augmentin|doxycycline)\\b", "group": 1 }
+    }
+  ]
+}

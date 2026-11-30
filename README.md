@@ -60,6 +60,19 @@ The desk is a linear Material stepper: Fax, Gaps, Ask, Citations, Packet. The ba
 | `samples/rowe-lumbar.pdf` | Same fax as a text-layer PDF for the print agent. |
 | `samples/screening-mammo.txt` | Second sample, not part of the five-minute script. |
 | `samples/ct-head.txt` | Used by the Auth required test. |
+| `rules/knee-mri-005.json` | Knee MRI rule. Requires laterality, NPI, exam findings, X-ray and 6 weeks of conservative care. |
+| `rules/ct-sinus-006.json` | CT sinus rule. Requires 12 weeks of symptoms, a nasal steroid and an antibiotic course. |
+| `rules/mri-brain-007.json` | Brain MRI for headache. Requires contrast in words, 12 weeks, two failed medications and a neuro exam. |
+| `rules/low-back-medicare-008.json` | Second payer for CPT 72148. Its `payerMatch` selects it when the fax names Harborline or Medicare. No red flag is required. |
+| `samples/rowe-lumbar-reply.txt` | Dr. Rowe's reply that closes the Rowe gaps. Auth required needs the TypeSafe judge for the neuro row. |
+| `samples/knee-0847.txt`, `samples/knee-0847-reply.txt` | Build-plan case 0847: NPI, laterality and conservative care missing, then the office reply. |
+| `samples/rowe-lumbar-medicare.txt` | Same story as the Rowe reply for a Medicare Advantage member. Shows payer-specific rules. |
+| `samples/ct-sinus.txt`, `samples/mri-brain-refractory.txt` | Auth required for the sinus and brain MRI rules. |
+| `samples/lumbar-npi-missing.txt`, `samples/mri-brain-no-contrast.txt` | One blocking gap each: NPI, contrast. |
+| `samples/messy-lumbar-ocr.txt` | OCR-damaged labels. A known parser gap: present NPI and Member ID read as missing. |
+| `samples/messy-knee-handwritten.txt` | Shorthand fax (Rt, Mbr ID, CPT#, wks) that the knee rule still reads. |
+| `samples/*.pdf` | Text-layer PDFs of the Rowe and 0847 faxes and their replies for the print agent. `scanned-no-text.pdf` has no text layer, so intake answers 422 and the agent moves it to `rejected`. |
+| `src/Api.Tests/expected-verdicts.json` | Expected rule, verdict and unmet criteria for every sample fax, with and without the judge. |
 | `src/Api/Evaluation/ReferralEngine.cs` | Matches a CPT to a rule and records a line citation for each criterion. |
 | `src/Api/Program.cs` | HTTP routes. |
 | `src/Web/src/app/desk.html` | Five-step desk. Sample cards, checklist, gap letter, citations, packet. |
@@ -119,7 +132,7 @@ No other host is called. The hackathon server has no referral or coverage resour
 
 The Angular routes are `/loop`, `/desk`, `/gap`, and `/packet`.
 
-Regenerate the demo PDF from the text fax:
+Regenerate the sample PDFs from the text faxes. The list is `SamplePdfs` in `src/Api/Program.cs`.
 
 ```bash
 dotnet run --project src/Api -- write-sample
@@ -163,7 +176,9 @@ The setup command adds a queue named `PA-Pack` and asks for an administrator pas
 
 Rule files decide the verdict. A rule has an id, CPT codes, an `outcome` of `auth-required` or `auth-not-required`, and criteria. Each criterion has a sentence, a regex `extract`, and a `missing` status of `blocking` or `unknown`. Payer logic does not live in C# conditionals.
 
-`ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Tests in `src/Api.Tests/ReferralEngineTests.cs` cover the Rowe checklist, that override, screening mammography, CT head, an unknown CPT, and the PDF round trip.
+Several rules can share a CPT. A rule may set `payerMatch`, a regex run against the fax. The engine picks the first rule for the CPT whose `payerMatch` matches, and otherwise the rule for that CPT with no `payerMatch`. Every criterion must be met for Auth required, so a rule cannot express "red flag or conservative care". Express payer differences as separate rules or `min` thresholds.
+
+`ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Tests in `src/Api.Tests/ReferralEngineTests.cs` cover the Rowe checklist, that override, screening mammography, CT head, an unknown CPT, and the PDF round trip. `src/Api.Tests/SampleCatalogTests.cs` runs every sample fax against `expected-verdicts.json`, checks that every fax is in the catalog, checks the committed PDFs against their text, and checks payer selection. Add an entry to `expected-verdicts.json` when you add a sample.
 
 ```bash
 dotnet test PaPack.slnx

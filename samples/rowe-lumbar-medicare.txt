@@ -1,0 +1,16 @@
+FAX
+To: Riverside Imaging Center
+From: Dr. Rowe, Rowe Orthopedics
+Phone: 312-555-0148
+NPI: 1497758544
+Date: 11/24/2026
+
+Patient: Andy SIIM
+DOB: 06/14/1955
+Insurance: Harborline Medicare Advantage
+Member ID: HMA-30217745
+ICD-10: M54.50 low back pain, unspecified
+
+Please schedule MRI lumbar spine CPT 72148.
+Low back pain for 3 months.
+Completed 8 weeks of physical therapy and NSAIDs without relief.

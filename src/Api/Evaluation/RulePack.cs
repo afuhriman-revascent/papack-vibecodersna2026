@@ -4,6 +4,10 @@ public sealed class RulePack
 {
     public string Id { get; set; } = "";
     public string Payer { get; set; } = "";
+
+    // Optional regex matched against the fax text. When several rules share a CPT, a rule whose
+    // payer pattern matches wins. A rule without one is the default for its CPTs.
+    public string? PayerMatch { get; set; }
     public string Exam { get; set; } = "";
     public string Policy { get; set; } = "";
     public List<string> Cpts { get; set; } = [];

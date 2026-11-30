@@ -1,0 +1,63 @@
+{
+  "id": "MRI-BRAIN-007",
+  "payer": "Demo Commercial",
+  "exam": "MRI brain",
+  "policy": "demo policy",
+  "cpts": ["70551", "70552", "70553"],
+  "citation": {
+    "title": "Demo commercial brain MRI for headache policy",
+    "section": "7",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is MRI brain, CPT 70551, 70552 or 70553.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(7055[123])\\b", "group": 1 }
+    },
+    {
+      "id": "contrast",
+      "sentence": "Contrast is specified on the order.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(without and with contrast|with and without contrast|without contrast|with contrast|w/o contrast|w/ contrast|non-contrast)", "group": 1 }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "npi",
+      "sentence": "Ordering provider NPI is present (10 digits).",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bNPI\\s*#?\\s*:?\\s*(\\d{10})\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(?:member|mbr)\\.?\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "duration",
+      "sentence": "Headaches have persisted at least 12 weeks.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bheadaches?\\s+(?:for\\s+)?(\\d+)\\s*(?:weeks?|wks?)\\b", "group": 1, "min": 12 }
+    },
+    {
+      "id": "medication-trials",
+      "sentence": "At least two headache medications have failed.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bfailed\\s+(\\d+)\\s+(?:preventive\\s+|abortive\\s+|headache\\s+)?medications?\\b", "group": 1, "min": 2 }
+    },
+    {
+      "id": "neuro-exam",
+      "sentence": "A neurologic exam is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(neurologic(?:al)? exam|neuro exam)\\b", "group": 1 }
+    }
+  ]
+}
