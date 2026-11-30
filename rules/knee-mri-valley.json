@@ -1,0 +1,52 @@
+{
+  "id": "KNEE-MRI-VALLEY-011",
+  "payer": "Valley Health Plan",
+  "payerMatch": "(?i)\\bValley Health\\b",
+  "exam": "MRI knee",
+  "policy": "Valley musculoskeletal imaging policy",
+  "cpts": ["73721"],
+  "citation": {
+    "title": "Valley Health Plan knee MRI policy",
+    "section": "6",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is MRI knee without contrast, CPT 73721.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(73721)\\b", "group": 1, "expect": "73721" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "diagnosis",
+      "sentence": "A knee-related diagnosis or indication is present.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(knee pain|knee injury|meniscal|internal derangement|osteoarthritis of the knee)\\b", "group": 1 }
+    },
+    {
+      "id": "conservative-care",
+      "sentence": "Duration of conservative care is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(\\d+\\s*(?:weeks?|months?)\\s+(?:of\\s+)?(?:conservative care|conservative therapy|physical therapy|\\bPT\\b))", "group": 1 }
+    },
+    {
+      "id": "mechanical-symptoms",
+      "sentence": "A mechanical symptom is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(locking|giving way|catching|joint effusion|joint swelling|clicking with pain)\\b", "group": 1 }
+    }
+  ]
+}

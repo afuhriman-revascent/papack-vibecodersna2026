@@ -1,0 +1,53 @@
+{
+  "id": "MRI-BRAIN-STATECARE-007",
+  "payer": "StateCare Medicaid",
+  "payerMatch": "(?i)\\bStateCare\\b",
+  "exam": "MRI brain without contrast",
+  "policy": "StateCare neuroimaging policy",
+  "cpts": ["70551"],
+  "citation": {
+    "title": "StateCare Medicaid brain MRI policy",
+    "section": "2",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is MRI brain without contrast, CPT 70551.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(70551)\\b", "group": 1, "expect": "70551" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "diagnosis",
+      "sentence": "A headache-related diagnosis or indication is present.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(headache|migraine|cephalgia)\\b", "group": 1 }
+    },
+    {
+      "id": "red-flag",
+      "sentence": "A red-flag feature is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(thunderclap|worst headache|focal neurologic deficit|new weakness|papilledema|seizure|fever with headache|immunocompromised|history of cancer)\\b", "group": 1 }
+    },
+    {
+      "id": "prior-imaging",
+      "sentence": "Whether prior head imaging exists.",
+      "missing": "unknown",
+      "semantic": true,
+      "extract": { "pattern": "(?i)\\b(prior (?:head |brain )?(?:CT|MRI|imaging)|no prior imaging)\\b", "group": 1 }
+    }
+  ]
+}

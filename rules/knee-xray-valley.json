@@ -1,0 +1,33 @@
+{
+  "id": "KNEE-XRAY-VALLEY-012",
+  "payer": "Valley Health Plan",
+  "exam": "X-ray knee",
+  "policy": "Valley musculoskeletal imaging policy",
+  "cpts": ["73562"],
+  "citation": {
+    "title": "Valley Health Plan knee radiography policy",
+    "section": "6",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-not-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is X-ray knee, 3+ views, CPT 73562.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(73562)\\b", "group": 1, "expect": "73562" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    }
+  ]
+}
