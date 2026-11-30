@@ -1,0 +1,52 @@
+{
+  "id": "SINUS-CT-NORTHSTAR-005",
+  "payer": "Northstar Commercial",
+  "payerMatch": "(?i)\\bNorthstar\\b",
+  "exam": "CT paranasal sinuses",
+  "policy": "Northstar otolaryngology imaging policy",
+  "cpts": ["70486"],
+  "citation": {
+    "title": "Northstar Commercial sinus CT policy",
+    "section": "5",
+    "effective": "2026-01-01"
+  },
+  "outcome": "auth-required",
+  "criteria": [
+    {
+      "id": "cpt",
+      "sentence": "Requested exam is CT paranasal sinuses, CPT 70486.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\bCPT\\s*#?\\s*(70486)\\b", "group": 1, "expect": "70486" }
+    },
+    {
+      "id": "ordering-provider",
+      "sentence": "Ordering provider is named.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)(Dr\\.?\\s+[A-Z][a-z]+)\\b", "group": 1 }
+    },
+    {
+      "id": "member-id",
+      "sentence": "Member ID is present on the referral.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)member\\s*id\\s*[:#]?\\s*([A-Za-z0-9-]+)", "group": 1 }
+    },
+    {
+      "id": "diagnosis",
+      "sentence": "A sinusitis diagnosis is present.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(sinusitis|rhinosinusitis|sinus infection)\\b", "group": 1 }
+    },
+    {
+      "id": "chronicity",
+      "sentence": "Symptoms are chronic, recurrent, or persistent beyond 10 days.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b((?:more than|over|>\\s*)10 days|chronic|recurrent)\\b", "group": 1 }
+    },
+    {
+      "id": "antibiotic-trial",
+      "sentence": "An antibiotic trial is documented.",
+      "missing": "blocking",
+      "extract": { "pattern": "(?i)\\b(antibiotic|amoxicillin|amoxicillin-clavulanate|augmentin|doxycycline)\\b", "group": 1 }
+    }
+  ]
+}
