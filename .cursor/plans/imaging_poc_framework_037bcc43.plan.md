@@ -27,7 +27,7 @@ isProject: false
 
 A local workbench for trying radiology workflows against the SIIM Hackathon server. Applications are ASP.NET Core and Angular. OHIF is the embedded DICOMweb viewer, not an application we write. The first workflow is a reading workbench: worklist, patient jacket, viewer, and an analysis panel. Later proofs of concept register the same way.
 
-This is a web workbench, so it does not use the Electron or SQL Server desktop shell, and it does not use Revascent Azure AD. The hackathon identity is `SIIM_API_KEY` on the server. Angular uses standalone components and signals. The only UI library is Angular Material.
+This is a web workbench. The hackathon identity is `SIIM_API_KEY` on the server. Angular uses standalone components and signals. The only UI library is Angular Material.
 
 TypeSafe has no .NET SDK. The API calls `POST https://api.typesafe.ai/v1/systemone` with `Authorization: Bearer` from `TYPESAFE_API_KEY`. Image and Box questions send `TypeSafe-Danger-Zone-Images: true`. Jev returns typed judgments. .NET code decides what to store and show.
 

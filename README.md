@@ -6,7 +6,6 @@ A prior-authorization desk for a freestanding imaging center. Paste a fax or rec
 
 | Item | Value |
 | --- | --- |
-| Repository | [afuhriman-revascent/papack-vibecodersna2026](https://github.com/afuhriman-revascent/papack-vibecodersna2026) |
 | Application identifier | `papack-vibecodersna2026` |
 | Version | Angular package `0.0.0`. The .NET projects do not set `Version`. |
 
@@ -137,14 +136,6 @@ docker compose up --build
 Open `http://localhost:8080`. The API listens on port 8080 inside the Docker network. nginx publishes host port 8080.
 
 Saved print HTML is in the `papack-data` volume at `/data/prints`. Drop `samples/rowe-lumbar.pdf` into `data/inbox` to exercise the agent.
-
-A Cloudflare Quick Tunnel publishes that local port while Compose is running. The address changes each time the tunnel starts, and it stops when `cloudflared` stops.
-
-```bash
-cloudflared tunnel --url http://localhost:8080
-```
-
-A named tunnel on a domain you already use with Cloudflare keeps a stable hostname. Cloudflare Pages and Workers Free do not run this API.
 
 ## Development notes
 
