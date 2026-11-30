@@ -32,10 +32,11 @@ services:
     environment:
       INTAKE_URL: http://api:8080/api/intake
       INTAKE_TOKEN: ${INTAKE_TOKEN:-demo-intake}
-      WATCH_PATH: /inbox
+      WATCH_PATH: /data/inbox
       OFFICE_NAME: Rowe Orthopedics
+      START_PRINTER: "false"
     volumes:
-      - ./data/inbox:/inbox
+      - ./data:/data
     depends_on:
       - api
 

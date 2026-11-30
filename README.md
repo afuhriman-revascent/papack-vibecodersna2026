@@ -83,11 +83,13 @@ cp .env.example .env
 | --- | --- | --- |
 | `SIIM_API_KEY` | API | `apikey` header for `https://hackathon.siim.org`. Prior studies are unavailable when this is empty. |
 | `TYPESAFE_API_KEY` | API | Bearer token for `POST https://api.typesafe.ai/v1/systemone`. Semantic rows stay `not configured` when this is empty. The Rowe checklist does not need it. |
-| `INTAKE_TOKEN` | API and agent | Shared secret in the `X-Intake-Token` header. Compose defaults it to `demo-intake` when unset. |
+| `INTAKE_TOKEN` | API and agent | Shared secret in the `X-Intake-Token` header. Compose defaults it to `demo-intake` when unset. An empty token makes `/api/intake` return 401. |
 | `Paths__Rules`, `Paths__Samples`, `Paths__Data` | API | Directories for rule JSON, sample faxes, and saved prints. Compose sets these to `/rules`, `/samples`, and `/data`. |
-| `WATCH_PATH` | Agent | Folder the PDF printer writes to. Compose mounts `./data/inbox`. |
-| `INTAKE_URL` | Agent | Imaging-center intake URL. Compose uses `http://api:8080/api/intake`. |
-| `OFFICE_NAME` | Agent | Name shown on a print delivery. Compose sets `Rowe Orthopedics`. |
+| `WATCH_PATH` | Agent | Folder the PDF printer writes to. Unset, this is `data/inbox` under the current directory. Compose sets `/data/inbox` and mounts `./data` at `/data`. |
+| `INTAKE_URL` | Agent | Where each finished PDF is posted. Unset, this is `http://localhost:8080/api/intake`. Compose sets `http://api:8080/api/intake`. A public desk is used only when this is that desk's `/api/intake` URL. |
+| `OFFICE_NAME` | Agent | Name sent as the `office` form field. Unset, this is `Rowe Orthopedics`. |
+| `START_PRINTER` | Agent | `false` skips the macOS PDF printer and only watches the folder. Compose sets `false`. |
+| `PRINTER_PORT` | Agent | Port for `ippeveprinter`. Unset, this is `8631`. |
 
 Event keys start with `siimrsna_` and stop working on Dec 2, 2026 at 6:00 PM US Central. Do not commit a key. `AGENTS.md` is the full SIIM call contract.
 
@@ -125,7 +127,11 @@ dotnet run --project src/Api -- write-sample
 
 ## Background work
 
-`PaPack.Agent` polls `WATCH_PATH` every two seconds. Each new `.pdf` is posted once to intake. A file that fails to send is tried again. The agent does not read rules and does not call TypeSafe.
+`PaPack.Agent` polls `WATCH_PATH` every two seconds. It uploads a PDF only after the file size has stayed the same for a second. The upload is one `POST` to `INTAKE_URL`: multipart field `file` is the PDF, field `office` is the office name, and header `X-Intake-Token` is the shared secret. The client uses the scheme in that URL. The local desk is plain HTTP. A public test site receives jobs only after `INTAKE_URL` is set to that site, and the URL starts with `https://` when the site does.
+
+A `200` moves the file to the `sent` folder beside the inbox. A `422` (no text layer) moves it to `rejected`. Any other status, including `401`, leaves the file in the inbox for the next pass. The agent does not read rules and does not call TypeSafe.
+
+On macOS the same process starts a PDF printer with `ippeveprinter` on `127.0.0.1:8631` and writes each job into the inbox. Set `START_PRINTER=false` to watch a folder only. Compose does that. Do not run the Compose agent and `dotnet run --project src/Agent` at the same time. Both would upload the same file.
 
 ## Deployment
 
@@ -136,6 +142,22 @@ docker compose up --build
 Open `http://localhost:8080`. The API listens on port 8080 inside the Docker network. nginx publishes host port 8080.
 
 Saved print HTML is in the `papack-data` volume at `/data/prints`. Drop `samples/rowe-lumbar.pdf` into `data/inbox` to exercise the agent.
+
+To print from this Mac into that inbox, stop the Compose agent first so only one watcher is running. From the repository root:
+
+```bash
+docker compose stop agent
+dotnet run --project src/Agent
+```
+
+In another terminal, after the log says the printer is listening:
+
+```bash
+scripts/setup-mac-printer.sh
+lp -d PA-Pack samples/rowe-lumbar.pdf
+```
+
+The setup command adds a queue named `PA-Pack` and asks for an administrator password once. Later prints use that queue. Finished jobs land in `data/sent`. With `INTAKE_URL` unset, those jobs post to `http://localhost:8080/api/intake`. To send them to a public desk, set `INTAKE_URL` to that origin plus `/api/intake` and set `INTAKE_TOKEN` to the token configured on that desk before `dotnet run --project src/Agent`. Use `https://` when the desk is served that way. The token has to match. A Windows office can use the same inbox contract later. This repository does not install that printer.
 
 ## Development notes
 
