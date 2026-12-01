@@ -38,9 +38,9 @@
         <div class="or-row">
           <button mat-stroked-button type="button" (click)="file.click()">
             <mat-icon>file_upload</mat-icon>
-            Upload a PDF or text file
+            Upload a PDF, image or text file
           </button>
-          <input #file class="hidden-file" type="file" accept=".pdf,.txt,text/plain,application/pdf" (change)="onFile($event)" />
+          <input #file class="hidden-file" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,text/plain,application/pdf,image/png,image/jpeg,image/webp" (change)="onFile($event)" />
         </div>
         <mat-form-field appearance="outline" class="fax-field">
           <mat-label>Or paste the fax</mat-label>

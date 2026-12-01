@@ -1,5 +1,6 @@
 using System.Text.Json;
 using PaPack.Api.Evaluation;
+using PaPack.Api.Extraction;
 using PaPack.Api.Printing;
 using PaPack.Api.Siim;
 
@@ -41,6 +42,10 @@ builder.Services.AddSingleton(samples);
 builder.Services.AddSingleton(gate);
 builder.Services.AddHttpClient<SiimClient>();
 builder.Services.AddHttpClient<IClinicalJudge, TypeSafeJudge>();
+// Scan reading. Swap ConfigurationGeminiCredentials for a Secret Manager implementation when one exists.
+builder.Services.AddSingleton<IGeminiCredentials, ConfigurationGeminiCredentials>();
+builder.Services.AddHttpClient<ITextTranscriber, GeminiTranscriber>(client => client.Timeout = Timeout.InfiniteTimeSpan);
+builder.Services.AddTransient<TextExtractor>();
 
 var app = builder.Build();
 
@@ -75,6 +80,7 @@ app.MapPost("/api/evaluations", async (EvaluationRequest request, ReferralEngine
     }
 
     var source = request.Source ?? "paste";
+    var notes = request.TextOrigin == TextExtractor.Gemini ? TranscriptNotes.For(request.Text) : null;
     var trace = await referralEngine.EvaluateAsync(
         request.Text,
         rules.Rules,
@@ -82,7 +88,8 @@ app.MapPost("/api/evaluations", async (EvaluationRequest request, ReferralEngine
         source,
         request.OfficeName,
         request.PatientId,
-        cancellationToken);
+        cancellationToken,
+        notes);
     if (source == "office")
     {
         store.Remember(trace);
@@ -101,29 +108,29 @@ app.MapPost("/api/prints/{kind}", (string kind, EvaluationTrace trace, PrintStor
     return Results.Text(store.Save(kind, trace), "text/html");
 });
 
-app.MapPost("/api/extract", async (HttpRequest request, CancellationToken cancellationToken) =>
+app.MapPost("/api/extract", async (HttpRequest request, TextExtractor extractor, CancellationToken cancellationToken) =>
 {
     if (!request.HasFormContentType)
     {
-        return Results.BadRequest(new { error = "Drop a PDF file." });
+        return Results.BadRequest(new { error = "Drop a PDF or image file." });
     }
 
     var form = await request.ReadFormAsync(cancellationToken);
     var file = form.Files.GetFile("file");
     if (file is null)
     {
-        return Results.BadRequest(new { error = "Drop a PDF file." });
+        return Results.BadRequest(new { error = "Drop a PDF or image file." });
     }
 
     await using var buffer = new MemoryStream();
     await file.CopyToAsync(buffer, cancellationToken);
-    var text = PdfPlainText.Read(buffer.ToArray());
-    return text is null
-        ? Results.UnprocessableEntity(new { error = "This PDF has no text layer. Paste the text." })
-        : Results.Ok(new { text });
+    var extraction = await extractor.ExtractAsync(buffer.ToArray(), cancellationToken);
+    return extraction.Status == ExtractionStatus.Read
+        ? Results.Ok(new { text = extraction.Text, origin = extraction.Origin })
+        : ExtractionFailure(extraction);
 });
 
-app.MapPost("/api/intake", async (HttpRequest request, ReferralEngine referralEngine, RuleCatalog rules, IClinicalJudge judge, PrintStore store, IConfiguration configuration, CancellationToken cancellationToken) =>
+app.MapPost("/api/intake", async (HttpRequest request, ReferralEngine referralEngine, RuleCatalog rules, IClinicalJudge judge, PrintStore store, TextExtractor extractor, IConfiguration configuration, CancellationToken cancellationToken) =>
 {
     var expected = configuration["INTAKE_TOKEN"];
     if (string.IsNullOrWhiteSpace(expected) || request.Headers["X-Intake-Token"] != expected)
@@ -145,14 +152,16 @@ app.MapPost("/api/intake", async (HttpRequest request, ReferralEngine referralEn
 
     await using var buffer = new MemoryStream();
     await file.CopyToAsync(buffer, cancellationToken);
-    var text = PdfPlainText.Read(buffer.ToArray());
-    if (text is null)
+    var extraction = await extractor.ExtractAsync(buffer.ToArray(), cancellationToken);
+    if (extraction.Status != ExtractionStatus.Read)
     {
-        return Results.UnprocessableEntity(new { error = "This PDF has no text layer. Paste the text." });
+        return ExtractionFailure(extraction);
     }
 
+    var text = extraction.Text!;
+    var notes = extraction.Origin == TextExtractor.Gemini ? TranscriptNotes.For(text) : null;
     var office = form["office"].ToString();
-    var trace = await referralEngine.EvaluateAsync(text, rules.Rules, judge, "print", string.IsNullOrWhiteSpace(office) ? "Ordering office" : office, null, cancellationToken);
+    var trace = await referralEngine.EvaluateAsync(text, rules.Rules, judge, "print", string.IsNullOrWhiteSpace(office) ? "Ordering office" : office, null, cancellationToken, notes);
     store.Remember(trace);
     return Results.Ok(trace);
 });
@@ -190,12 +199,25 @@ static string FindRoot(string start)
 static string FirstExisting(string? configured, string fallback) =>
     string.IsNullOrWhiteSpace(configured) ? fallback : configured;
 
+// 422 keeps its old meaning (no text could be read), so the print agent still moves those files to rejected.
+// 503 means Gemini is unavailable right now. The agent leaves the file in the inbox and tries again later.
+static IResult ExtractionFailure(ExtractionResult extraction) => extraction.Status switch
+{
+    ExtractionStatus.TooLarge => Results.Json(new { error = extraction.Error }, statusCode: StatusCodes.Status413PayloadTooLarge),
+    ExtractionStatus.Unsupported => Results.Json(new { error = extraction.Error }, statusCode: StatusCodes.Status415UnsupportedMediaType),
+    ExtractionStatus.Unavailable => Results.Json(new { error = extraction.Error }, statusCode: StatusCodes.Status503ServiceUnavailable),
+    _ => Results.UnprocessableEntity(new { error = extraction.Error }),
+};
+
 public sealed class EvaluationRequest
 {
     public string Text { get; set; } = "";
     public string? Source { get; set; }
     public string? OfficeName { get; set; }
     public string? PatientId { get; set; }
+
+    // "gemini" when the desk got this text from a scan. Adds transcript notes to the decisions.
+    public string? TextOrigin { get; set; }
 }
 
 public sealed class SampleFax

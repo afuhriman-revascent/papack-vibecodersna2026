@@ -25,6 +25,7 @@ Browser
                         |-- data/prints
                         |-- hackathon.siim.org   (optional prior studies)
                         |-- api.typesafe.ai      (optional clinical judgment)
+                        |-- generativelanguage.googleapis.com   (optional scan transcription, Gemini)
 Office PDF printer
   |
   +-- PaPack.Agent watches a folder
@@ -106,6 +107,9 @@ cp .env.example .env
 | Variable | Used by | Controls |
 | --- | --- | --- |
 | `SIIM_API_KEY` | API | `apikey` header for `https://hackathon.siim.org`. Prior studies are unavailable when this is empty. |
+| `GEMINI_API_KEY` | API | Key for the Gemini API, sent as the `x-goog-api-key` header. `Gemini:ApiKey` in `src/Api/appsettings.json` is the same setting and is an empty placeholder. Do not commit a real key there. Scans get the "no text layer" answer when the key or the model is empty. |
+| `GEMINI_MODEL` | API | Gemini model id, for example a pinned Flash version. Also `Gemini:Model`. Empty by default, so scan reading is off until it is set. |
+| `GEMINI_TIMEOUT_SECONDS` | API | Seconds to wait for one Gemini call. Also `Gemini:TimeoutSeconds`. Default 50. A failed call is tried once more. |
 | `TYPESAFE_API_KEY` | API | Bearer token for `POST https://api.typesafe.ai/v1/systemone`. Semantic rows stay `not configured` when this is empty. The Rowe checklist does not need it. |
 | `INTAKE_TOKEN` | API and agent | Shared secret in the `X-Intake-Token` header. Compose defaults it to `demo-intake` when unset. An empty token makes `/api/intake` return 401. |
 | `Paths__Rules`, `Paths__Samples`, `Paths__Data` | API | Directories for rule JSON, sample faxes, and saved prints. Compose sets these to `/rules`, `/samples`, and `/data`. |
@@ -124,7 +128,15 @@ Event keys start with `siimrsna_` and stop working on Dec 2, 2026 at 6:00 PM US 
 | SIIM FHIR | `https://hackathon.siim.org/fhir/Patient/{id}` and `ImagingStudy?patient=Patient/{id}&_count=5` | Desk button "Prior studies" | `SiimClient`, header `apikey`, at most 4 calls in flight |
 | TypeSafe System One | `POST https://api.typesafe.ai/v1/systemone` | A semantic criterion has a quoted fax line | `TypeSafeJudge`, `Authorization: Bearer` |
 
+| Gemini API | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | An uploaded or printed file has no text layer the desk can read: a scanned PDF, PNG, JPEG or WebP | `GeminiTranscriber`, header `x-goog-api-key`, file sent inline |
+
 No other host is called. The hackathon server has no referral or coverage resources, so faxes are not loaded from it.
+
+Gemini only transcribes. It is told to copy the page line by line and to write `[unreadable]` instead of guessing. The rule files still decide every verdict and cite every line. A transcribed fax adds `transcript` decisions: one that says Gemini read a scan, and one for each NPI that fails its check digit, CPT that is not five digits, ICD-10 value with the wrong shape, or unreadable part. Nothing in the transcript is corrected.
+
+There is no Business Associate Agreement for this call. Send only synthetic or demo documents to it.
+
+The key comes from `IGeminiCredentials`. `ConfigurationGeminiCredentials` reads the settings above. To use Google Cloud Secret Manager, register a different `IGeminiCredentials` in `src/Api/Program.cs`.
 
 ## HTTP API
 
@@ -135,8 +147,8 @@ No other host is called. The hackathon server has no referral or coverage resour
 | `GET` | `/api/samples/{id}` | Fax text for one sample, plus its reply id when one is paired. |
 | `GET` | `/api/rules/{id}` | Raw rule JSON, for example `LOW-BACK-004`. |
 | `POST` | `/api/evaluations` | Body `{ text, source, officeName, patientId }`. Returns the verdict, checklist, cited rows, and `decisions`. `source` `office` also stores a delivery the imaging desk opens. |
-| `POST` | `/api/extract` | Multipart PDF from the desk. Returns `{ text }`, or asks the user to paste when the file has no text layer. |
-| `POST` | `/api/intake` | Multipart PDF from the print agent. Requires `X-Intake-Token`. |
+| `POST` | `/api/extract` | Multipart PDF, PNG, JPEG or WebP from the desk. Returns `{ text, origin }`, where `origin` is `text-layer` or `gemini`. Returns 422 when no text can be read, 413 over 14 MB, 415 for other types including TIFF, and 503 when Gemini is unavailable. |
+| `POST` | `/api/intake` | Multipart PDF from the print agent. Requires `X-Intake-Token`. Reads text the same way as `/api/extract`, with the same status codes. |
 | `GET` | `/api/deliveries` | Recent print deliveries. |
 | `POST` | `/api/prints/gap` or `/api/prints/packet` | Stores an HTML copy of the current trace under the data directory. |
 | `GET` | `/api/prior-studies?patient={id}` | One patient's imaging studies from the hackathon server. |
@@ -157,7 +169,7 @@ dotnet run --project src/Api -- write-sample
 
 `PaPack.Agent` polls `WATCH_PATH` every two seconds. It uploads a PDF only after the file size has stayed the same for a second. The upload is one `POST` to `INTAKE_URL`: multipart field `file` is the PDF, field `office` is the office name, and header `X-Intake-Token` is the shared secret. The client uses the scheme in that URL. The local desk is plain HTTP. A public test site receives jobs only after `INTAKE_URL` is set to that site, and the URL starts with `https://` when the site does.
 
-A `200` moves the file to the `sent` folder beside the inbox. A `422` (no text layer) moves it to `rejected`. Any other status, including `401`, leaves the file in the inbox for the next pass. The agent does not read rules and does not call TypeSafe.
+A `200` moves the file to the `sent` folder beside the inbox. A `422` (no text could be read), `413` (too large) or `415` (unsupported type) moves it to `rejected`. Any other status, including `401` and `503`, leaves the file in the inbox. The next try waits 5 seconds, then doubles up to 5 minutes, so an outage does not resend the file every pass. One upload waits up to 3 minutes for the desk. The agent does not read rules and does not call TypeSafe.
 
 On macOS the same process starts a PDF printer with `ippeveprinter` on `127.0.0.1:8631` and writes each job into the inbox. Set `START_PRINTER=false` to watch a folder only. Compose does that. Do not run the Compose agent and `dotnet run --project src/Agent` at the same time. Both would upload the same file.
 
@@ -192,6 +204,8 @@ The setup command adds a queue named `PA-Pack` and asks for an administrator pas
 Rule files decide the verdict. A rule has an id, CPT codes, an `outcome` of `auth-required` or `auth-not-required`, and criteria. Each criterion has a sentence, a regex `extract`, and a `missing` status of `blocking` or `unknown`. Payer logic does not live in C# conditionals.
 
 Several rules can share a CPT. A rule may set `payerMatch`, a regex run against the fax. The engine picks the first rule for the CPT whose `payerMatch` matches, and otherwise the rule for that CPT with no `payerMatch`. Every criterion must be met for Auth required, so a rule cannot express "red flag or conservative care". Express payer differences as separate rules or `min` thresholds.
+
+`TextExtractor` reads an upload in order: the text layer the desk writes, then Gemini for scans. A PDF the desk wrote never reaches Gemini. `POST /api/evaluations` takes an optional `textOrigin`. The desk sends `gemini` for a transcribed scan so the transcript decisions come first. Tests in `src/Api.Tests/TextExtractionTests.cs` use a fake transcriber and a fake HTTP handler. They make no Gemini calls.
 
 `ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Each evaluation adds a `rule` decision. A semantic row with no quote adds "TypeSafe was not asked." A quoted semantic row adds one TypeSafe sentence: documented, not documented, needs a person to review, or not configured. Not configured cannot complete the packet.
 

@@ -13,7 +13,8 @@ public sealed class ReferralEngine
         string source,
         string? officeName,
         string? patientId,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        IReadOnlyList<Decision>? notes = null)
     {
         var cpt = CptPattern.Match(text);
         var rule = cpt.Success ? Select(text, cpt.Groups[1].Value, rules) : null;
@@ -30,7 +31,7 @@ public sealed class ReferralEngine
                 ArrivedAt = source == "print" ? DateTimeOffset.UtcNow : null,
                 Text = text,
                 Criteria = [],
-                Decisions = [new Decision("rule", "No rule is on file.")],
+                Decisions = WithNotes(notes, [new Decision("rule", "No rule is on file.")]),
             };
         }
 
@@ -98,9 +99,13 @@ public sealed class ReferralEngine
             ArrivedAt = source is "print" or "office" ? DateTimeOffset.UtcNow : null,
             Text = text,
             Criteria = rows,
-            Decisions = DecisionsFor(text, cpt.Groups[1].Value, rule, spans, judgments),
+            Decisions = WithNotes(notes, DecisionsFor(text, cpt.Groups[1].Value, rule, spans, judgments)),
         };
     }
+
+    // Notes about where the text came from (for example a Gemini transcript) come first.
+    private static List<Decision> WithNotes(IReadOnlyList<Decision>? notes, IEnumerable<Decision> decisions) =>
+        (notes ?? Array.Empty<Decision>()).Concat(decisions).ToList();
 
     private static List<Decision> DecisionsFor(
         string text,
