@@ -95,8 +95,12 @@ public sealed class GeminiTranscriber(HttpClient http, IGeminiCredentials creden
                 if (!response.IsSuccessStatusCode)
                 {
                     // 400, 401, 403, 404: a bad key, a bad model id or a rejected file. Retrying will not help.
-                    logger.LogWarning("Gemini rejected the request with {Status}.", (int)response.StatusCode);
-                    return new Transcription(TranscriptionStatus.Unavailable, Detail: $"Gemini rejected the request ({(int)response.StatusCode}). Check the key and model id.");
+                    // Google's error message names the cause. It does not repeat the key.
+                    var reason = ErrorMessage(await response.Content.ReadAsStringAsync(cancellationToken));
+                    logger.LogWarning("Gemini rejected the request with {Status}: {Reason}", (int)response.StatusCode, reason ?? "(no message)");
+                    return new Transcription(
+                        TranscriptionStatus.Unavailable,
+                        Detail: $"Gemini rejected the request ({(int)response.StatusCode}{(reason is null ? "" : ": " + reason)}). Check the key and model id.");
                 }
 
                 var json = await response.Content.ReadAsStringAsync(cancellationToken);
@@ -143,6 +147,27 @@ public sealed class GeminiTranscriber(HttpClient http, IGeminiCredentials creden
         }
 
         return Clean(builder.ToString());
+    }
+
+    /// <summary>Reads error.message from a Google API error body, shortened for logs and the desk.</summary>
+    public static string? ErrorMessage(string body)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(body);
+            if (document.RootElement.TryGetProperty("error", out var error)
+                && error.TryGetProperty("message", out var message)
+                && message.GetString() is { Length: > 0 } text)
+            {
+                text = text.Replace('\n', ' ').Trim();
+                return text.Length <= 240 ? text : text[..240] + "...";
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return null;
     }
 
     private static string? Clean(string text)
