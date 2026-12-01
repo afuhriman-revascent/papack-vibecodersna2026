@@ -11,6 +11,7 @@ Do not use a different name for the same item.
 | imaging center | Riverside Imaging Center. |
 | TypeSafe | The service that judges one quoted line. |
 | decision sentence | One sentence that gives the cause of a result. |
+| verdict | Auth required, Auth not required, or Cannot determine. |
 | checklist | The lines that are not complete. |
 | gap request | The message that asks the ordering office for the missing lines. |
 | payer packet | The packet that the imaging center can print for the payer. |

@@ -12,18 +12,19 @@ The imaging desk can print a payer packet.
 
 1. Open PA Pack.
 2. Select Desk.
-3. Select the Dr. Rowe lumbar MRI sample (Figure 5).
-4. Or select an order under Other orders.
-5. Read the Gaps step (Figure 6).
-6. Read the verdict.
-7. Read each decision sentence.
-8. If lines are open, select Ask Dr. Rowe's office (Figure 7).
-9. Select Show the citations (Figure 8).
-10. Read each row.
-11. Make sure that each met row shows a line number and a quote.
-12. Select Build the payer packet (Figure 9).
-13. If lines are still open, do not send the packet to the payer.
-14. Select Print the packet only when the checklist is empty.
+3. Select the Dr. Rowe lumbar MRI sample.
+4. Or open Other orders and select one order (Figure 5).
+5. Read the verdict next to that order. That verdict is the result you get when you open the order.
+6. Read the Gaps step (Figure 6).
+7. Read the verdict.
+8. Read each decision sentence.
+9. If lines are open, select Ask Dr. Rowe's office (Figure 7).
+10. Select Show the citations (Figure 8).
+11. Read each row.
+12. Make sure that each met row shows a line number and a quote.
+13. Select Build the payer packet (Figure 9).
+14. If lines are still open, do not send the packet to the payer.
+15. Select Print the packet only when the checklist is empty.
 
 ## Decision sentences
 
@@ -51,7 +52,7 @@ Do not print this packet for the payer.
 
 ## Figures
 
-Figure 5. Imaging desk, Fax step.
+Figure 5. Imaging desk, Fax step. Other orders shows the verdict for each order.
 
 ![Imaging desk, Fax step](figures/desk-01-fax.png)
 

@@ -47,6 +47,8 @@ The rule engine writes one sentence every time it selects a rule, including when
 .
 ├── compose.yaml
 ├── deploy/nginx.conf
+├── certs/              Extra trusted roots for the API and agent images
+├── docs/ADS-STE100/    Procedures for both desks
 ├── rules/
 ├── samples/
 ├── src/Api/            ASP.NET Core evaluation API
@@ -81,7 +83,10 @@ The rule engine writes one sentence every time it selects a rule, including when
 | `samples/lumbar-npi-missing.txt`, `samples/mri-brain-no-contrast.txt` | One blocking gap each: NPI, contrast. |
 | `samples/messy-lumbar-ocr.txt` | OCR-damaged labels. A known parser gap: present NPI and Member ID read as missing. |
 | `samples/messy-knee-handwritten.txt` | Shorthand fax (Rt, Mbr ID, CPT#, wks) that the knee rule still reads. |
-| `samples/*.pdf` | Text-layer PDFs of the Rowe and 0847 faxes and their replies for the print agent. `scanned-no-text.pdf` has no text layer, so intake answers 422 and the agent moves it to `rejected`. |
+| `samples/*.pdf` | Text-layer PDFs of the Rowe and 0847 faxes and their replies for the print agent. `scanned-no-text.pdf` has no text layer. With Gemini unset, intake returns 422 and the agent moves the file to `rejected`. A rejected Gemini key or model returns 503 and the file stays in the inbox. An empty transcript also returns 422. |
+| `certs/` | PEM roots trusted by the API and agent images. `*.crt` is gitignored. See `certs/README.md`. |
+| `docs/ADS-STE100/` | Procedures for the ordering office and the imaging desk, with figures. |
+| `src/Api/Evaluation/SampleStatusCache.cs` | Verdict for each sample, computed once for the Other orders list. |
 | `src/Api.Tests/expected-verdicts.json` | Expected rule, verdict and unmet criteria for every sample fax, with and without the judge. |
 | `EXPECTED-OUTCOMES.md` | Notes for the fail and missing sample faxes. The checked verdicts are in `expected-verdicts.json`. |
 | `src/Api/Evaluation/ReferralEngine.cs` | Matches a CPT to a rule and records a line citation for each criterion. |
@@ -108,7 +113,7 @@ cp .env.example .env
 | --- | --- | --- |
 | `SIIM_API_KEY` | API | `apikey` header for `https://hackathon.siim.org`. Prior studies are unavailable when this is empty. |
 | `GEMINI_API_KEY` | API | Key for the Gemini API, sent as the `x-goog-api-key` header. `Gemini:ApiKey` in `src/Api/appsettings.json` is the same setting and is an empty placeholder. Do not commit a real key there. Scans get the "no text layer" answer when the key or the model is empty. |
-| `GEMINI_MODEL` | API | Gemini model id, for example a pinned Flash version. Also `Gemini:Model`. Empty by default, so scan reading is off until it is set. |
+| `GEMINI_MODEL` | API | Gemini model id. Also `Gemini:Model`. Set this to `gemini-3.5-flash-lite`. Empty by default, so scan reading is off until it is set. |
 | `GEMINI_TIMEOUT_SECONDS` | API | Seconds to wait for one Gemini call. Also `Gemini:TimeoutSeconds`. Default 50. A failed call is tried once more. |
 | `TYPESAFE_API_KEY` | API | Bearer token for `POST https://api.typesafe.ai/v1/systemone`. Semantic rows stay `not configured` when this is empty. The Rowe checklist does not need it. |
 | `INTAKE_TOKEN` | API and agent | Shared secret in the `X-Intake-Token` header. Compose defaults it to `demo-intake` when unset. An empty token makes `/api/intake` return 401. |
@@ -134,6 +139,8 @@ No other host is called. The hackathon server has no referral or coverage resour
 
 Gemini only transcribes. It is told to copy the page line by line and to write `[unreadable]` instead of guessing. The rule files still decide every verdict and cite every line. A transcribed fax adds `transcript` decisions: one that says Gemini read a scan, and one for each NPI that fails its check digit, CPT that is not five digits, ICD-10 value with the wrong shape, or unreadable part. Nothing in the transcript is corrected.
 
+A rejected key or model is not retried. The 503 body includes Google's error message, and the API log records that message. The log does not record the key.
+
 There is no Business Associate Agreement for this call. Send only synthetic or demo documents to it.
 
 The key comes from `IGeminiCredentials`. `ConfigurationGeminiCredentials` reads the settings above. To use Google Cloud Secret Manager, register a different `IGeminiCredentials` in `src/Api/Program.cs`.
@@ -143,7 +150,7 @@ The key comes from `IGeminiCredentials`. `ConfigurationGeminiCredentials` reads 
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Liveness. |
-| `GET` | `/api/samples` | Every catalog entry, including `demo` and the optional `reply` id. |
+| `GET` | `/api/samples` | Every catalog entry, including `demo`, the optional `reply` id, and `status`. `status` is the rule-engine verdict for that fax. The first request computes every verdict and later requests reuse them. If TypeSafe cannot be reached, the list still returns and a semantic row stays not configured. |
 | `GET` | `/api/samples/{id}` | Fax text for one sample, plus its reply id when one is paired. |
 | `GET` | `/api/rules/{id}` | Raw rule JSON, for example `LOW-BACK-004`. |
 | `POST` | `/api/evaluations` | Body `{ text, source, officeName, patientId }`. Returns the verdict, checklist, cited rows, and `decisions`. `source` `office` also stores a delivery the imaging desk opens. |
@@ -157,7 +164,7 @@ The Angular routes are `/loop`, `/office`, `/desk`, `/gap`, and `/packet`.
 
 On `/office`, choose the Rowe fax, the Medicare lumbar fax, or case 0847. The Asked step shows only the checklist and the decision sentences. A paired `reply` in `samples/catalog.json` is what Reply sends. Medicare has no reply because that order is already complete. Done says the imaging center has a packet, or names the lines it is still waiting on.
 
-On `/desk`, the two script cards stay Dr. Rowe and screening mammography. Other orders loads the rest of the catalog. The decision sentences sit under the verdict. The bottom bar is still the next action. Open the imaging desk before sending from the office if you want that delivery to appear on its own. The desk ignores deliveries that were already stored when it opened.
+On `/desk`, the two script cards stay Dr. Rowe and screening mammography. Other orders is a list of the rest of the catalog, and each order shows the verdict from `GET /api/samples`. The decision sentences sit under the verdict. The bottom bar is still the next action. Open the imaging desk before sending from the office if you want that delivery to appear on its own. The desk ignores deliveries that were already stored when it opened.
 
 Regenerate the sample PDFs from the text faxes. The list is `SamplePdfs` in `src/Api/Program.cs`.
 
@@ -180,6 +187,8 @@ docker compose up --build
 ```
 
 Open `http://localhost:8080`. The API listens on port 8080 inside the Docker network. nginx publishes host port 8080.
+
+The API and agent images trust extra PEM roots in `certs/`, one `.crt` file per root. Use them when an HTTPS inspection proxy makes `dotnet restore` fail with `UntrustedRoot`, or when the API cannot reach Gemini, TypeSafe, or the hackathon server. With no `.crt` files, the images are unchanged. The export command is in `certs/README.md`. Rebuild with `docker compose up --build` after you add a root.
 
 Saved print HTML is in the `papack-data` volume at `/data/prints`. Drop `samples/rowe-lumbar.pdf` into `data/inbox` to exercise the agent.
 
