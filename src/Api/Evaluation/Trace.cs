@@ -20,6 +20,8 @@ public sealed record CriterionRow(
     string? Quote,
     int? Line);
 
+public sealed record Decision(string Kind, string Sentence);
+
 public sealed class EvaluationTrace
 {
     public required string Verdict { get; init; }
@@ -32,6 +34,7 @@ public sealed class EvaluationTrace
     public string? PatientId { get; init; }
     public required string Text { get; init; }
     public required IReadOnlyList<CriterionRow> Criteria { get; init; }
+    public IReadOnlyList<Decision> Decisions { get; init; } = [];
 
     public IReadOnlyList<CriterionRow> Checklist =>
         Criteria.Where(row => row.Status is "blocking" or "unknown" or "not found" or "not met" or "needs review" or "not configured").ToList();

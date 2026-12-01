@@ -47,7 +47,7 @@ var app = builder.Build();
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
 app.MapGet("/api/samples", (List<SampleFax> sampleList) =>
-    sampleList.Where(sample => sample.Demo).Select(sample => new { sample.Id, sample.Title, sample.PatientId }));
+    sampleList.Select(sample => new { sample.Id, sample.Title, sample.PatientId, sample.Demo, sample.Reply }));
 
 app.MapGet("/api/samples/{id}", (string id, List<SampleFax> sampleList) =>
 {
@@ -58,7 +58,7 @@ app.MapGet("/api/samples/{id}", (string id, List<SampleFax> sampleList) =>
     }
 
     var text = File.ReadAllText(Path.Combine(samplesPath, sample.File));
-    return Results.Ok(new { sample.Id, sample.Title, sample.PatientId, sample.PatientName, text });
+    return Results.Ok(new { sample.Id, sample.Title, sample.PatientId, sample.PatientName, sample.Reply, text });
 });
 
 app.MapGet("/api/rules/{id}", (string id, RuleCatalog rules) =>
@@ -67,21 +67,27 @@ app.MapGet("/api/rules/{id}", (string id, RuleCatalog rules) =>
     return rule is null ? Results.NotFound() : Results.Text(rule.RawJson, "application/json");
 });
 
-app.MapPost("/api/evaluations", async (EvaluationRequest request, ReferralEngine referralEngine, RuleCatalog rules, IClinicalJudge judge, CancellationToken cancellationToken) =>
+app.MapPost("/api/evaluations", async (EvaluationRequest request, ReferralEngine referralEngine, RuleCatalog rules, IClinicalJudge judge, PrintStore store, CancellationToken cancellationToken) =>
 {
     if (string.IsNullOrWhiteSpace(request.Text))
     {
         return Results.BadRequest(new { error = "Paste the fax text." });
     }
 
+    var source = request.Source ?? "paste";
     var trace = await referralEngine.EvaluateAsync(
         request.Text,
         rules.Rules,
         judge,
-        request.Source ?? "paste",
+        source,
         request.OfficeName,
         request.PatientId,
         cancellationToken);
+    if (source == "office")
+    {
+        store.Remember(trace);
+    }
+
     return Results.Ok(trace);
 });
 
@@ -200,6 +206,7 @@ public sealed class SampleFax
     public string PatientName { get; set; } = "";
     public string File { get; set; } = "";
     public bool Demo { get; set; }
+    public string? Reply { get; set; }
 }
 
 public static class SamplePdfs

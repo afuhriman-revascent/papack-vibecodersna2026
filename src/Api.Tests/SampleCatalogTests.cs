@@ -43,6 +43,9 @@ public class SampleCatalogTests
         Assert.Equal(catalog.Count, catalog.Select(sample => sample.Id).Distinct().Count());
         Assert.All(faxes, fax => Assert.Contains(fax, catalog.Select(sample => sample.File)));
         Assert.All(faxes, fax => Assert.Contains(fax, expected));
+        Assert.All(
+            catalog.Where(sample => !string.IsNullOrWhiteSpace(sample.Reply)),
+            sample => Assert.Contains(catalog, other => other.Id == sample.Reply));
     }
 
     [Theory]

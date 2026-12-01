@@ -1,6 +1,6 @@
 # PA Pack
 
-A prior-authorization desk for a freestanding imaging center. Paste a fax or receive a PDF print job, then read a line-cited checklist and print a gap request or a payer packet.
+A prior-authorization desk for a freestanding imaging center and the office that ordered the exam. The office sends an order, the imaging desk reads a line-cited checklist, and either side can see the one-sentence reason for the rule and for any TypeSafe judgment.
 
 ## Key metadata
 
@@ -17,7 +17,8 @@ nginx on port 8080 is the only public port. The browser talks to the Angular app
 Browser
   |
   +-- nginx :8080
-        |-- /        Angular (Material)
+        |-- /office  Ordering office: Order, Asked, Reply, Done
+        |-- /desk    Imaging desk: Fax, Gaps, Ask, Citations, Packet
         |-- /api     ASP.NET Core
                         |-- rules/*.json
                         |-- samples/*
@@ -33,7 +34,11 @@ Office PDF printer
 
 The verdict comes from the rule files. TypeSafe is called only when a clinical criterion already has a quoted line and is marked `semantic`. A missing line stays missing.
 
-The desk is a linear Material stepper: Fax, Gaps, Ask, Citations, Packet. The bar at the bottom is the next action. `/loop` is the two-lane problem page. `/gap` and `/packet` are the printable pages.
+The imaging desk is a linear Material stepper: Fax, Gaps, Ask, Citations, Packet. The ordering office is a second stepper on `/office`: Order, Asked, Reply, Done. The bar at the bottom is the next action. `/loop` is the two-lane problem page. `/gap` and `/packet` are the printable pages.
+
+An order sent from `/office` is the same evaluation the imaging desk opens. The office sees the checklist and can send the paired reply. The rule file and the payer packet stay on the imaging desk.
+
+The rule engine writes one sentence every time it selects a rule, including when no rule is on file. TypeSafe writes one sentence only when a semantic criterion already has a quoted line. A missing line says TypeSafe was not asked, and that line stays missing.
 
 ## Project structure
 
@@ -64,6 +69,10 @@ The desk is a linear Material stepper: Fax, Gaps, Ask, Citations, Packet. The ba
 | `rules/ct-sinus-006.json` | CT sinus rule. Requires 12 weeks of symptoms, a nasal steroid and an antibiotic course. |
 | `rules/mri-brain-007.json` | Brain MRI for headache. Requires contrast in words, 12 weeks, two failed medications and a neuro exam. |
 | `rules/low-back-medicare-008.json` | Second payer for CPT 72148. Its `payerMatch` selects it when the fax names Harborline or Medicare. No red flag is required. |
+| `rules/knee-mri-valley.json` | Valley Health knee MRI rule for CPT 73721. Selected only when the fax names Valley Health. |
+| `rules/knee-xray-valley.json` | Valley Health knee x-ray rule for CPT 73562. Selected only when the fax names Valley Health. Otherwise no rule is on file. |
+| `rules/sinus-ct-northstar.json` | Northstar sinus CT rule for CPT 70486. Selected only when the fax names Northstar. |
+| `rules/mri-brain-statecare.json` | StateCare brain MRI rule for CPT 70551. The prior-imaging row is semantic and stays unknown until a line is quoted. |
 | `samples/rowe-lumbar-reply.txt` | Dr. Rowe's reply that closes the Rowe gaps. Auth required needs the TypeSafe judge for the neuro row. |
 | `samples/knee-0847.txt`, `samples/knee-0847-reply.txt` | Build-plan case 0847: NPI, laterality and conservative care missing, then the office reply. |
 | `samples/rowe-lumbar-medicare.txt` | Same story as the Rowe reply for a Medicare Advantage member. Shows payer-specific rules. |
@@ -75,7 +84,8 @@ The desk is a linear Material stepper: Fax, Gaps, Ask, Citations, Packet. The ba
 | `src/Api.Tests/expected-verdicts.json` | Expected rule, verdict and unmet criteria for every sample fax, with and without the judge. |
 | `src/Api/Evaluation/ReferralEngine.cs` | Matches a CPT to a rule and records a line citation for each criterion. |
 | `src/Api/Program.cs` | HTTP routes. |
-| `src/Web/src/app/desk.html` | Five-step desk. Sample cards, checklist, gap letter, citations, packet. |
+| `src/Web/src/app/desk.html` | Imaging desk. Sample cards, other orders, checklist, gap letter, citations, packet. |
+| `src/Web/src/app/office.html` | Ordering-office desk. Send an order, see the ask, send the reply. |
 | `src/Web/src/app/loop.html` | Problem page: today's denial loop beside the same-day path. |
 | `src/Web/src/styles.scss` | Material theme, local Roboto and Material Icons, cards, and the step bar. |
 
@@ -120,17 +130,21 @@ No other host is called. The hackathon server has no referral or coverage resour
 | Method | Path | Purpose |
 | --- | --- | --- |
 | `GET` | `/api/health` | Liveness. |
-| `GET` | `/api/samples` | Demo fax buttons. |
-| `GET` | `/api/samples/{id}` | Fax text for one sample. |
+| `GET` | `/api/samples` | Every catalog entry, including `demo` and the optional `reply` id. |
+| `GET` | `/api/samples/{id}` | Fax text for one sample, plus its reply id when one is paired. |
 | `GET` | `/api/rules/{id}` | Raw rule JSON, for example `LOW-BACK-004`. |
-| `POST` | `/api/evaluations` | Body `{ text, source, officeName, patientId }`. Returns the verdict, checklist, and cited rows. |
+| `POST` | `/api/evaluations` | Body `{ text, source, officeName, patientId }`. Returns the verdict, checklist, cited rows, and `decisions`. `source` `office` also stores a delivery the imaging desk opens. |
 | `POST` | `/api/extract` | Multipart PDF from the desk. Returns `{ text }`, or asks the user to paste when the file has no text layer. |
 | `POST` | `/api/intake` | Multipart PDF from the print agent. Requires `X-Intake-Token`. |
 | `GET` | `/api/deliveries` | Recent print deliveries. |
 | `POST` | `/api/prints/gap` or `/api/prints/packet` | Stores an HTML copy of the current trace under the data directory. |
 | `GET` | `/api/prior-studies?patient={id}` | One patient's imaging studies from the hackathon server. |
 
-The Angular routes are `/loop`, `/desk`, `/gap`, and `/packet`.
+The Angular routes are `/loop`, `/office`, `/desk`, `/gap`, and `/packet`.
+
+On `/office`, choose the Rowe fax, the Medicare lumbar fax, or case 0847. The Asked step shows only the checklist and the decision sentences. A paired `reply` in `samples/catalog.json` is what Reply sends. Medicare has no reply because that order is already complete. Done says the imaging center has a packet, or names the lines it is still waiting on.
+
+On `/desk`, the two script cards stay Dr. Rowe and screening mammography. Other orders loads the rest of the catalog. The decision sentences sit under the verdict. The bottom bar is still the next action. Open the imaging desk before sending from the office if you want that delivery to appear on its own. The desk ignores deliveries that were already stored when it opened.
 
 Regenerate the sample PDFs from the text faxes. The list is `SamplePdfs` in `src/Api/Program.cs`.
 
@@ -178,7 +192,9 @@ Rule files decide the verdict. A rule has an id, CPT codes, an `outcome` of `aut
 
 Several rules can share a CPT. A rule may set `payerMatch`, a regex run against the fax. The engine picks the first rule for the CPT whose `payerMatch` matches, and otherwise the rule for that CPT with no `payerMatch`. Every criterion must be met for Auth required, so a rule cannot express "red flag or conservative care". Express payer differences as separate rules or `min` thresholds.
 
-`ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Tests in `src/Api.Tests/ReferralEngineTests.cs` cover the Rowe checklist, that override, screening mammography, CT head, an unknown CPT, and the PDF round trip. `src/Api.Tests/SampleCatalogTests.cs` runs every sample fax against `expected-verdicts.json`, checks that every fax is in the catalog, checks the committed PDFs against their text, and checks payer selection. Add an entry to `expected-verdicts.json` when you add a sample.
+`ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Each evaluation adds a `rule` decision. A semantic row with no quote adds "TypeSafe was not asked." A quoted semantic row adds one TypeSafe sentence: documented, not documented, needs a person to review, or not configured. Not configured cannot complete the packet.
+
+Tests in `src/Api.Tests/ReferralEngineTests.cs` cover the Rowe checklist, the not-asked sentence, the judged Rowe reply, the Medicare rule sentence, a knee x-ray with no Valley Health line, screening mammography, CT head, an unknown CPT, and the PDF round trip. `src/Api.Tests/SampleCatalogTests.cs` runs every sample fax against `expected-verdicts.json`, checks that every fax is in the catalog, checks reply ids, checks the committed PDFs against their text, and checks payer selection. Add an entry to `expected-verdicts.json` when you add a sample.
 
 ```bash
 dotnet test PaPack.slnx

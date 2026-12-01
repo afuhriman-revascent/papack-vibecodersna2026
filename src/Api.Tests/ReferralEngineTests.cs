@@ -22,6 +22,46 @@ public class ReferralEngineTests
         Assert.All(trace.Criteria, row => Assert.Equal("LOW-BACK-004", row.RuleId));
         Assert.Contains(trace.Criteria, row => row.Status == "met" && row.Line is > 0 && row.Quote is not null);
         Assert.Equal(0, judge.Calls);
+        Assert.Contains(trace.Decisions, item => item.Kind == "typesafe" && item.Sentence.Contains("was not asked", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Rowe_reply_says_the_deficit_is_documented()
+    {
+        var judge = new RecordingJudge { Result = ClinicalJudgment.Met };
+        var trace = await Evaluate("samples/rowe-lumbar-reply.txt", judge);
+
+        Assert.Equal(Verdicts.AuthRequired, trace.Verdict);
+        Assert.Contains(
+            trace.Decisions,
+            item => item.Kind == "typesafe" && item.Sentence.Contains("deficit", StringComparison.OrdinalIgnoreCase) && item.Sentence.Contains("documented", StringComparison.Ordinal));
+        Assert.True(judge.Calls > 0);
+    }
+
+    [Fact]
+    public async Task Medicare_fax_names_its_rule()
+    {
+        var trace = await Evaluate("samples/rowe-lumbar-medicare.txt", new RecordingJudge());
+
+        Assert.Equal("LOW-BACK-MEDICARE-008", trace.RuleId);
+        Assert.Contains(trace.Decisions, item => item.Kind == "rule" && item.Sentence.Contains("LOW-BACK-MEDICARE-008", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task Knee_xray_without_valley_health_has_no_rule()
+    {
+        var rules = new RuleCatalog(Path.Combine(Root(), "rules"));
+        var trace = await Engine.EvaluateAsync(
+            "Please schedule CPT 73562.\nMember ID: DEMO-1\nFrom: Dr. Rowe",
+            rules.Rules,
+            new RecordingJudge(),
+            "paste",
+            null,
+            null,
+            CancellationToken.None);
+
+        Assert.Null(trace.RuleId);
+        Assert.Contains(trace.Decisions, item => item.Sentence == "No rule is on file.");
     }
 
     [Fact]

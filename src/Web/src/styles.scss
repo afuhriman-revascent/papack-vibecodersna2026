@@ -446,6 +446,21 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
   font-weight: 600;
 }
 
+.other-heading {
+  margin: 22px 0 10px;
+  font-size: 16px;
+}
+
+.other-orders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.decision {
+  margin: 6px 0 0;
+}
+
 .choice .meta,
 .gap-item .why {
   display: block;

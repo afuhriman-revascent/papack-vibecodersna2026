@@ -30,6 +30,7 @@ public sealed class ReferralEngine
                 ArrivedAt = source == "print" ? DateTimeOffset.UtcNow : null,
                 Text = text,
                 Criteria = [],
+                Decisions = [new Decision("rule", "No rule is on file.")],
             };
         }
 
@@ -94,10 +95,75 @@ public sealed class ReferralEngine
             Source = source,
             OfficeName = officeName,
             PatientId = patientId,
-            ArrivedAt = source == "print" ? DateTimeOffset.UtcNow : null,
+            ArrivedAt = source is "print" or "office" ? DateTimeOffset.UtcNow : null,
             Text = text,
             Criteria = rows,
+            Decisions = DecisionsFor(text, cpt.Groups[1].Value, rule, spans, judgments),
         };
+    }
+
+    private static List<Decision> DecisionsFor(
+        string text,
+        string cpt,
+        LoadedRule rule,
+        Dictionary<string, TextSpan?> spans,
+        IReadOnlyDictionary<string, ClinicalJudgment> judgments)
+    {
+        var decisions = new List<Decision>();
+        var payer = MatchedPayer(text, rule.Pack.PayerMatch);
+        decisions.Add(payer is null
+            ? new Decision("rule", $"{rule.Pack.Id} applied because the order asks for CPT {cpt} and does not name another payer.")
+            : new Decision("rule", $"{rule.Pack.Id} applied because the order names {payer}."));
+
+        foreach (var criterion in rule.Pack.Criteria.Where(item => item.Semantic))
+        {
+            if (spans[criterion.Id] is null)
+            {
+                var stays = criterion.Missing == "unknown" ? "unknown" : criterion.Missing;
+                decisions.Add(new Decision(
+                    "typesafe",
+                    stays == "unknown"
+                        ? "TypeSafe was not asked. The order never quotes that line, so it stays unknown."
+                        : $"TypeSafe was not asked. The order never quotes that line, so it stays {stays}."));
+                continue;
+            }
+
+            ClinicalJudgment? judgment = judgments.TryGetValue(criterion.Id, out var found) ? found : null;
+            decisions.Add(new Decision("typesafe", TypeSafeSentence(criterion, judgment)));
+        }
+
+        return decisions;
+    }
+
+    private static string TypeSafeSentence(RuleCriterion criterion, ClinicalJudgment? judgment)
+    {
+        var about = criterion.Sentence.Trim().TrimEnd('.');
+        var lowered = about.Length == 0 ? "the quoted line" : char.ToLowerInvariant(about[0]) + about[1..];
+        var outcome = judgment switch
+        {
+            ClinicalJudgment.Met => "as documented",
+            ClinicalJudgment.NotMet => "as not documented",
+            ClinicalJudgment.NeedsReview => "as needing a person to review",
+            _ => "as not configured",
+        };
+        return $"TypeSafe read the quoted line and judged {lowered} {outcome}.";
+    }
+
+    private static string? MatchedPayer(string text, string? pattern)
+    {
+        if (string.IsNullOrWhiteSpace(pattern))
+        {
+            return null;
+        }
+
+        var match = Regex.Match(text, pattern, RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        if (!match.Success)
+        {
+            return null;
+        }
+
+        var group = match.Groups.Count > 1 ? match.Groups[1] : match;
+        return string.IsNullOrWhiteSpace(group.Value) ? null : group.Value;
     }
 
     public static string StatusFor(TextSpan? span, RuleCriterion criterion, ClinicalJudgment? judgment)

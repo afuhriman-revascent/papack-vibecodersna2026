@@ -5,7 +5,8 @@
     "patientId": "siimjean",
     "patientName": "Jean SIIM",
     "file": "rowe-lumbar.txt",
-    "demo": true
+    "demo": true,
+    "reply": "rowe-lumbar-reply"
   },
   {
     "id": "screening-mammo",
@@ -37,7 +38,8 @@
     "patientId": "siimandy",
     "patientName": "Andy SIIM",
     "file": "knee-0847.txt",
-    "demo": true
+    "demo": true,
+    "reply": "knee-0847-reply"
   },
   {
     "id": "knee-0847-reply",

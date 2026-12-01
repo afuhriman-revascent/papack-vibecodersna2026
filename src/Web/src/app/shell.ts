@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 
@@ -10,10 +10,11 @@ import { RouterLink } from '@angular/router';
       <header class="topbar no-print">
         <div class="brand">
           <span class="wordmark">PA Pack</span>
-          <span class="facility">Riverside Imaging Center</span>
+          <span class="facility">{{ facility() }}</span>
         </div>
         <nav>
           <a mat-button routerLink="/loop">The problem</a>
+          <a mat-button routerLink="/office">Ordering office</a>
           <a mat-button routerLink="/desk">Desk</a>
         </nav>
       </header>
@@ -21,4 +22,6 @@ import { RouterLink } from '@angular/router';
     </div>
   `,
 })
-export class Shell {}
+export class Shell {
+  readonly facility = input('Riverside Imaging Center');
+}

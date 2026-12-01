@@ -13,7 +13,7 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { interval } from 'rxjs';
-import { PackService } from './pack.service';
+import { PackService, SampleSummary } from './pack.service';
 import { RuleDialog } from './rule-dialog';
 import { Shell } from './shell';
 import { chipClass, citedLineNumbers, faxLines, officeLabel, statusLabel } from './workflow';
@@ -50,6 +50,7 @@ export class Desk {
     { id: string; started: string | null; description: string | null; modalities: string }[]
   >([]);
   readonly patientName = signal<string | null>(null);
+  readonly others = signal<SampleSummary[]>([]);
   readonly trace = this.pack.trace;
   readonly step = this.pack.deskStep;
   readonly chipClass = chipClass;
@@ -97,6 +98,9 @@ export class Desk {
     interval(4000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.pollDeliveries());
+    this.pack.samples().subscribe((items) => {
+      this.others.set(items.filter((item) => item.id !== 'rowe-lumbar' && item.id !== 'screening-mammo'));
+    });
   }
 
   passed(index: number): boolean {
@@ -251,11 +255,9 @@ export class Desk {
       this.pack.trace.set(latest.trace);
       this.pack.furthest.set(0);
       this.go(1);
-      this.snack.open(
-        `Print delivery from ${latest.trace.officeName ?? 'the ordering office'}. The fax is read.`,
-        'Close',
-        { duration: 5000 },
-      );
+      const from = latest.trace.officeName ?? 'the ordering office';
+      const label = latest.trace.source === 'office' ? 'Order' : 'Print delivery';
+      this.snack.open(`${label} from ${from}. The fax is read.`, 'Close', { duration: 5000 });
     });
   }
 

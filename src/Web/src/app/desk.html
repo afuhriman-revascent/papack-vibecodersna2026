@@ -2,9 +2,9 @@
   <main class="main">
     <p class="lead">Five steps. The bar at the bottom is the next thing to do.</p>
 
-    @if (trace()?.source === 'print') {
+    @if (trace()?.source === 'print' || trace()?.source === 'office') {
       <div class="banner banner--hold" role="status">
-        Print delivery from {{ office() }}. The fax is already read.
+        {{ trace()?.source === 'office' ? 'Order' : 'Print delivery' }} from {{ office() }}. The fax is already read.
       </div>
     }
 
@@ -27,6 +27,14 @@
             <span class="meta">Sally SIIM · CPT 77067 · auth not required when age and screening are cited</span>
           </button>
         </div>
+        @if (others().length) {
+          <h2 class="other-heading">Other orders</h2>
+          <div class="other-orders">
+            @for (sample of others(); track sample.id) {
+              <button mat-stroked-button type="button" (click)="load(sample.id)">{{ sample.title }}</button>
+            }
+          </div>
+        }
         <div class="or-row">
           <button mat-stroked-button type="button" (click)="file.click()">
             <mat-icon>file_upload</mat-icon>
@@ -49,6 +57,9 @@
             </span>
             <h2>{{ current.exam || 'No exam on file' }}</h2>
             <p>{{ current.detail }}</p>
+            @for (decision of current.decisions; track $index) {
+              <p class="decision">{{ decision.sentence }}</p>
+            }
           </div>
           <div class="columns">
             <section class="pp-card block">

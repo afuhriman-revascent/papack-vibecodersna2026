@@ -13,6 +13,19 @@ export interface CriterionRow {
   line: number | null;
 }
 
+export interface Decision {
+  kind: string;
+  sentence: string;
+}
+
+export interface SampleSummary {
+  id: string;
+  title: string;
+  patientId: string;
+  demo: boolean;
+  reply: string | null;
+}
+
 export interface EvaluationTrace {
   verdict: string;
   detail: string;
@@ -25,6 +38,7 @@ export interface EvaluationTrace {
   text: string;
   criteria: CriterionRow[];
   checklist: CriterionRow[];
+  decisions: Decision[];
 }
 
 export interface Delivery {
@@ -40,7 +54,7 @@ export class PackService {
   readonly furthest = signal(0);
 
   samples() {
-    return this.http.get<{ id: string; title: string; patientId: string }[]>('/api/samples');
+    return this.http.get<SampleSummary[]>('/api/samples');
   }
 
   sample(id: string) {

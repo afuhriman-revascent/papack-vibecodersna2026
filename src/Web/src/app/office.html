@@ -1,0 +1,108 @@
+<app-shell [facility]="facility()">
+  <main class="main">
+    <p class="lead">Four steps. Send the order, answer what the imaging center asks, and stop there.</p>
+
+    <mat-stepper class="pp-stepper" linear [selectedIndex]="step()" (selectedIndexChange)="step.set($event)">
+      <mat-step [completed]="passed(0)">
+        <ng-template matStepLabel>Order</ng-template>
+        <div class="step-copy">
+          <h2>Send the order the office already has.</h2>
+          <p>The imaging center reads it as soon as it arrives. This office does not apply the payer rule.</p>
+        </div>
+        <div class="choice-grid">
+          @for (story of stories; track story.id) {
+            <button type="button" class="choice pp-card" (click)="choose(story)">
+              <span class="eyebrow">{{ story.eyebrow }}</span>
+              <span class="name">{{ title(story.id) }}</span>
+              <span class="meta">{{ story.meta }}</span>
+            </button>
+          }
+        </div>
+      </mat-step>
+
+      <mat-step [completed]="passed(1)">
+        <ng-template matStepLabel>Asked</ng-template>
+        @if (trace(); as current) {
+          <div class="banner banner--hold" role="status">
+            <h2>What the imaging center needs</h2>
+            <p>{{ guidance() }}</p>
+            @for (decision of current.decisions; track $index) {
+              <p class="decision">{{ decision.sentence }}</p>
+            }
+          </div>
+          <section class="pp-card block">
+            @if (current.checklist.length === 0) {
+              <p class="pp-muted">Nothing is missing. This order already answers the rule.</p>
+            } @else {
+              <ul class="gap-list">
+                @for (item of current.checklist; track item.criterionId) {
+                  <li class="gap-item">
+                    <span [class]="chipClass(item.status)">{{ statusLabel(item.status) }}</span>
+                    <span class="sentence">{{ item.sentence }}</span>
+                  </li>
+                }
+              </ul>
+            }
+          </section>
+        }
+      </mat-step>
+
+      <mat-step [completed]="passed(2)">
+        <ng-template matStepLabel>Reply</ng-template>
+        <div class="step-copy">
+          @if (replyId() && gaps() > 0) {
+            <h2>Send only what was asked.</h2>
+            <p>The reply is the office's answer. The imaging center reads it again and builds the packet.</p>
+          } @else {
+            <h2>No reply is needed.</h2>
+            <p>The order already has every line the rule asks for.</p>
+          }
+        </div>
+      </mat-step>
+
+      <mat-step>
+        <ng-template matStepLabel>Done</ng-template>
+        @if (trace(); as current) {
+          <div [class]="current.checklist.length === 0 ? 'banner banner--ready' : 'banner banner--alert'" role="status">
+            <h2>{{ outcome() }}</h2>
+            @for (decision of current.decisions; track $index) {
+              <p class="decision">{{ decision.sentence }}</p>
+            }
+          </div>
+        }
+      </mat-step>
+    </mat-stepper>
+  </main>
+
+  <div class="sticky-bar no-print">
+    <div class="sticky-copy" role="status">{{ guidance() }}</div>
+    <div class="sticky-actions">
+      @if (busy()) {
+        <mat-spinner diameter="22"></mat-spinner>
+      }
+      @switch (step()) {
+        @case (1) {
+          @if (!trace()?.ruleId) {
+            <button mat-stroked-button type="button" (click)="go(0)">Send a different order</button>
+          } @else if (gaps() === 0) {
+            <button mat-flat-button class="pp-btn-primary" type="button" (click)="go(3)">Finish</button>
+          } @else {
+            <button mat-flat-button class="pp-btn-primary" type="button" (click)="go(2)">Answer the imaging center</button>
+          }
+        }
+        @case (2) {
+          @if (replyId() && gaps() > 0) {
+            <button mat-flat-button class="pp-btn-primary" type="button" [disabled]="busy()" (click)="sendReply()">
+              Send the reply
+            </button>
+          } @else {
+            <button mat-flat-button class="pp-btn-primary" type="button" (click)="go(3)">Finish</button>
+          }
+        }
+        @case (3) {
+          <button mat-stroked-button type="button" (click)="go(0)">Send another order</button>
+        }
+      }
+    </div>
+  </div>
+</app-shell>

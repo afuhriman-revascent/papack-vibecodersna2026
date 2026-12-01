@@ -1,6 +1,7 @@
 {
   "id": "KNEE-XRAY-VALLEY-012",
   "payer": "Valley Health Plan",
+  "payerMatch": "(?i)\\bValley Health\\b",
   "exam": "X-ray knee",
   "policy": "Valley musculoskeletal imaging policy",
   "cpts": ["73562"],
