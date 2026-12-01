@@ -63,19 +63,21 @@ export class PackService {
     );
   }
 
-  evaluate(text: string, patientId: string | null, source = 'paste', officeName?: string) {
+  evaluate(text: string, patientId: string | null, source = 'paste', officeName?: string, textOrigin?: string) {
     return this.http.post<EvaluationTrace>('/api/evaluations', {
       text,
       source,
       officeName,
       patientId,
+      textOrigin,
     });
   }
 
   extract(file: File) {
     const body = new FormData();
     body.append('file', file);
-    return this.http.post<{ text: string }>('/api/extract', body);
+    // origin is 'text-layer' for PDFs the desk can read directly and 'gemini' for transcribed scans.
+    return this.http.post<{ text: string; origin: string }>('/api/extract', body);
   }
 
   rule(id: string) {

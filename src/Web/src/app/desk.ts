@@ -45,6 +45,7 @@ export class Desk {
   readonly text = signal('');
   readonly patientId = signal<string | null>(null);
   readonly busy = signal(false);
+  readonly scanning = signal(false);
   readonly columns = ['ruleId', 'section', 'sentence', 'status', 'line', 'quote'];
   readonly studies = signal<
     { id: string; started: string | null; description: string | null; modalities: string }[]
@@ -65,6 +66,9 @@ export class Desk {
     const gaps = this.gaps();
     switch (this.step()) {
       case 0:
+        if (this.scanning()) {
+          return 'Reading the scan. This can take a few seconds.';
+        }
         return 'Load the fax on the desk, or paste the one in front of you.';
       case 1:
         if (!trace?.ruleId) {
@@ -144,14 +148,18 @@ export class Desk {
     }
 
     this.busy.set(true);
+    this.scanning.set(true);
     this.pack.extract(file).subscribe({
       next: (result) => {
+        this.scanning.set(false);
         this.text.set(result.text);
         this.patientId.set(null);
-        this.evaluate(result.text, null);
+        this.evaluate(result.text, null, result.origin);
       },
-      error: (error: HttpErrorResponse) =>
-        this.fail(error.error?.error ?? 'This PDF has no text layer. Paste the text.'),
+      error: (error: HttpErrorResponse) => {
+        this.scanning.set(false);
+        this.fail(error.error?.error ?? 'This file could not be read. Paste the text.');
+      },
     });
   }
 
@@ -210,11 +218,11 @@ export class Desk {
     return 'banner banner--alert';
   }
 
-  private evaluate(text: string, patientId: string | null): void {
+  private evaluate(text: string, patientId: string | null, textOrigin?: string): void {
     this.busy.set(true);
     this.studies.set([]);
     this.patientName.set(null);
-    this.pack.evaluate(text, patientId).subscribe({
+    this.pack.evaluate(text, patientId, 'paste', undefined, textOrigin).subscribe({
       next: (trace) => {
         this.pack.trace.set({ ...trace, patientId: patientId ?? trace.patientId });
         this.busy.set(false);

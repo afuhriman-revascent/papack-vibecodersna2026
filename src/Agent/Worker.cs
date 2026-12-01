@@ -2,7 +2,11 @@ namespace PaPack.Agent;
 
 public sealed class Worker(ILogger<Worker> logger, IConfiguration configuration) : BackgroundService
 {
-    private readonly HttpClient _http = new();
+    // Scans are transcribed by Gemini on the desk side, which can take tens of seconds.
+    private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(3) };
+
+    // Files that failed to ship wait before the next try, so an outage does not resend them every pass.
+    private readonly Dictionary<string, (int Failures, DateTimeOffset NextTry)> _retry = new(StringComparer.Ordinal);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -21,6 +25,11 @@ public sealed class Worker(ILogger<Worker> logger, IConfiguration configuration)
         {
             foreach (var path in Directory.EnumerateFiles(watch, "*.pdf"))
             {
+                if (_retry.TryGetValue(path, out var waiting) && DateTimeOffset.UtcNow < waiting.NextTry)
+                {
+                    continue;
+                }
+
                 if (!await IsSettledAsync(path, stoppingToken))
                 {
                     continue;
@@ -32,27 +41,40 @@ public sealed class Worker(ILogger<Worker> logger, IConfiguration configuration)
                     var status = await UploadAsync(path, name, intake, token, office, stoppingToken);
                     if (status == 200)
                     {
+                        _retry.Remove(path);
                         MoveTo(path, sent);
                         logger.LogInformation("Shipped {File} to the imaging center.", name);
                     }
-                    else if (status == 422)
+                    else if (status is 413 or 415 or 422)
                     {
+                        // 422: no text could be read. 413: too large. 415: not a PDF or supported image.
+                        _retry.Remove(path);
                         MoveTo(path, rejected);
-                        logger.LogWarning("Moved {File} aside. The PDF has no text layer.", name);
+                        logger.LogWarning("Moved {File} aside after status {Status}. The desk could not read it.", name, status);
                     }
                     else
                     {
-                        logger.LogWarning("Left {File} in the inbox after status {Status}.", name, status);
+                        var wait = Backoff(path);
+                        logger.LogWarning("Left {File} in the inbox after status {Status}. Next try in {Seconds} seconds.", name, status, (int)wait.TotalSeconds);
                     }
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                catch (Exception exception) when (exception is not OperationCanceledException || !stoppingToken.IsCancellationRequested)
                 {
-                    logger.LogWarning(exception, "Could not ship {File}. It stays in the inbox.", name);
+                    var wait = Backoff(path);
+                    logger.LogWarning(exception, "Could not ship {File}. It stays in the inbox. Next try in {Seconds} seconds.", name, (int)wait.TotalSeconds);
                 }
             }
 
             await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
         }
+    }
+
+    private TimeSpan Backoff(string path)
+    {
+        var failures = _retry.TryGetValue(path, out var previous) ? previous.Failures + 1 : 1;
+        var wait = TimeSpan.FromSeconds(Math.Min(5 * Math.Pow(2, failures - 1), 300));
+        _retry[path] = (failures, DateTimeOffset.UtcNow + wait);
+        return wait;
     }
 
     private async Task<int> UploadAsync(string path, string name, string intake, string token, string office, CancellationToken stoppingToken)
