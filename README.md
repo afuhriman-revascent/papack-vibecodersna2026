@@ -6,8 +6,10 @@ A prior-authorization desk for a freestanding imaging center and the office that
 
 The live app is at https://papack-vibecodersna2026.onrender.com. All data in it is synthetic.
 
+> **Note:** This free instance spins down when it is inactive, which can delay requests by 50 seconds or more. Keep this in mind when you first load the page.
+
 1. Download the test fax, [TEST_SCANNED_DOCUMENT.png](TEST_SCANNED_DOCUMENT.png). It is a scanned knee MRI referral from an ordering office.
-2. Open the desk at https://papack-vibecodersna2026.onrender.com/desk. The first load can take up to a minute while the free server wakes up.
+2. Open the desk at https://papack-vibecodersna2026.onrender.com/desk.
 3. On the **Fax** step, click **Upload a PDF, image or text file** and choose the test fax. The app reads the text from the scan and moves to the next step by itself.
 4. On the **Gaps** step, the banner says **Auth required**. The payer needs prior authorization for this exam, and the fax has everything the payer's rule asks for, so nothing is listed as missing. Click **Show the citations**.
 5. On the **Citations** step, each row is one requirement from the rule. The row shows the fax line that meets it. Click **Build the payer packet**.

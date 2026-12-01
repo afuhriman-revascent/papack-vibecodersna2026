@@ -1,21 +1,25 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Logo } from './logo';
 
+/**
+ * Page frame. The landing page passes hero and shows the large logo itself, so it has no top bar.
+ * Every other page gets a slim bar with the compact logo in the upper left, linking home.
+ */
 @Component({
   selector: 'app-shell',
-  imports: [RouterLink],
+  imports: [Logo, RouterLink],
   template: `
     <div class="pp-page">
-      <header class="topbar no-print">
-        <a class="brand" routerLink="/" aria-label="PA Pack home">
-          <span class="wordmark">PA Pack</span>
-          <span class="facility">{{ facility() }}</span>
-        </a>
-      </header>
+      @if (!hero()) {
+        <header class="topbar no-print">
+          <a class="brand" routerLink="/" aria-label="PA Pack home"><app-logo size="compact" /></a>
+        </header>
+      }
       <ng-content />
     </div>
   `,
 })
 export class Shell {
-  readonly facility = input('Riverside Imaging Center');
+  readonly hero = input(false);
 }

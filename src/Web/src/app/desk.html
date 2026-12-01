@@ -207,6 +207,15 @@
     </mat-stepper>
   </main>
 
+  @if (scanning()) {
+    <div class="scan-overlay no-print" role="status" aria-live="polite">
+      <div class="scan-dialog pp-card">
+        <mat-spinner diameter="44"></mat-spinner>
+        <p>Parsing uploaded file</p>
+      </div>
+    </div>
+  }
+
   <div class="sticky-bar no-print">
     <div class="sticky-copy" role="status">{{ guidance() }}</div>
     <div class="sticky-actions">

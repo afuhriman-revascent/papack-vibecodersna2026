@@ -169,7 +169,7 @@ export class Desk {
     this.scanning.set(true);
     this.pack.extract(file).subscribe({
       next: (result) => {
-        this.scanning.set(false);
+        // The popup stays up until the checklist is ready (evaluate clears it).
         this.text.set(result.text);
         this.patientId.set(null);
         this.evaluate(result.text, null, result.origin, result.note ?? undefined);
@@ -244,6 +244,7 @@ export class Desk {
       next: (trace) => {
         this.pack.trace.set({ ...trace, patientId: patientId ?? trace.patientId });
         this.busy.set(false);
+        this.scanning.set(false);
         this.pack.furthest.set(0);
         this.go(1);
       },
@@ -289,6 +290,7 @@ export class Desk {
 
   private fail(message: string): void {
     this.busy.set(false);
+    this.scanning.set(false);
     this.snack.open(message, 'Close', { duration: 5000 });
   }
 }

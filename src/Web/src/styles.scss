@@ -214,35 +214,73 @@ a {
   color: var(--pp-ink);
 }
 
+/* Slim top bar on the desk, office and print pages: the compact logo in the upper left. */
 .topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 16px 28px;
-  background: var(--pp-navy);
-  color: #fff;
-  border-bottom: 3px solid var(--pp-primary);
+  padding: 12px 28px;
+  background: rgba(247, 246, 242, 0.88);
+  backdrop-filter: saturate(160%) blur(10px);
+  border-bottom: 1px solid var(--pp-border);
 }
 
 .brand {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: inline-flex;
+  border-radius: 10px;
   text-decoration: none;
 }
 
-.wordmark {
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: #fff;
+.brand:focus-visible {
+  outline: 2px solid rgba(8, 117, 106, 0.45);
+  outline-offset: 4px;
 }
 
-.facility {
-  font-size: 13px;
-  color: rgba(255, 255, 255, 0.72);
+/* Logo: mark plus wordmark. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo-mark {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  filter: drop-shadow(0 4px 10px rgba(8, 117, 106, 0.22));
+}
+
+.logo-word {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--pp-ink);
+}
+
+.logo-pack {
+  margin-left: 0.18em;
+  color: var(--pp-primary);
+}
+
+.logo--hero {
+  gap: 16px;
+}
+
+.logo--hero .logo-mark {
+  width: 56px;
+  height: 56px;
+}
+
+.logo--hero .logo-word {
+  font-size: 40px;
+  letter-spacing: -0.035em;
+}
+
+.home-logo {
+  margin-bottom: 28px;
 }
 
 .main {
@@ -758,6 +796,31 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
   margin-top: 8px;
   font-size: 13px;
   color: var(--pp-muted);
+}
+
+/* Upload popup: centered over the page while a file is read and checked. */
+.scan-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 31, 58, 0.35);
+}
+
+.scan-dialog {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 28px 40px;
+}
+
+.scan-dialog p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
 }
 
 .not-on-fax {
