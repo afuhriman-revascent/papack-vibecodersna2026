@@ -216,6 +216,35 @@ lp -d PA-Pack samples/rowe-lumbar.pdf
 
 The setup command adds a queue named `PA-Pack` and asks for an administrator password once. Later prints use that queue. Finished jobs land in `data/sent`. With `INTAKE_URL` unset, those jobs post to `http://localhost:8080/api/intake`. To send them to a public desk, set `INTAKE_URL` to that origin plus `/api/intake` and set `INTAKE_TOKEN` to the token configured on that desk before `dotnet run --project src/Agent`. Use `https://` when the desk is served that way. The token has to match. A Windows office can use the same inbox contract later. This repository does not install that printer.
 
+### Render
+
+Render runs one container per service and does not read `compose.yaml`. The root `Dockerfile` builds a single image for it: the Angular desk, the API with Tesseract, and the `rules` and `samples` folders. The API serves the desk itself, so nginx and the web container are not used. The API listens on Render's `PORT`.
+
+1. Push the repository to GitHub.
+2. In Render, choose New, then Blueprint, and pick the repository. Render reads `render.yaml` and creates the `papack` web service.
+3. Fill in the secrets Render asks for: `GEMINI_API_KEY`, `TYPESAFE_API_KEY` and `SIIM_API_KEY`. Leave any of them empty to keep that feature off. `GEMINI_MODEL` is set in `render.yaml`. `INTAKE_TOKEN` is generated.
+4. Open the service URL. `/api/health` is the health check.
+
+To point a local print agent at the hosted desk, copy `INTAKE_TOKEN` from the Render dashboard and run:
+
+```bash
+INTAKE_URL=https://<your-service>.onrender.com/api/intake INTAKE_TOKEN=<token> dotnet run --project src/Agent
+```
+
+Things that differ from Compose:
+
+- Saved prints and recent deliveries are lost on every deploy or restart. The container disk is not kept. A Render persistent disk mounted at `/data` keeps the prints.
+- The free plan sleeps when idle, so the first request after a pause is slow.
+- The desk has no login. Anyone with the URL can use it and spend the Gemini and TypeSafe quota.
+- Send only synthetic or demo documents. There is no Business Associate Agreement for Gemini.
+
+Build and run the Render image locally:
+
+```bash
+docker build -t papack .
+docker run --rm -p 10000:10000 -e PORT=10000 papack
+```
+
 ## Development notes
 
 Rule files decide the verdict. A rule has an id, CPT codes, an `outcome` of `auth-required` or `auth-not-required`, and criteria. Each criterion has a sentence, a regex `extract`, and a `missing` status of `blocking` or `unknown`. Payer logic does not live in C# conditionals.

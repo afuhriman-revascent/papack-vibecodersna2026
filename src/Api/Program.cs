@@ -19,6 +19,13 @@ if (args.Contains("write-sample"))
 }
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Render (and similar hosts) give the port in PORT. Compose sets ASPNETCORE_URLS instead, which still wins.
+var hostPort = Environment.GetEnvironmentVariable("PORT");
+if (!string.IsNullOrWhiteSpace(hostPort) && string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("ASPNETCORE_URLS")))
+{
+    builder.WebHost.UseUrls($"http://0.0.0.0:{hostPort}");
+}
 builder.Services.AddHttpClient();
 
 var root = FindRoot(builder.Environment.ContentRootPath);
@@ -55,6 +62,16 @@ builder.Services.AddTransient<ITextTranscriber>(services => new FallbackTranscri
 builder.Services.AddTransient<TextExtractor>();
 
 var app = builder.Build();
+
+// The single-image build (root Dockerfile) puts the Angular app in wwwroot, and the API serves it.
+// The Compose API image has no wwwroot, so nginx keeps serving the app there and nothing changes.
+var webRoot = Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var servesWeb = File.Exists(Path.Combine(webRoot, "index.html"));
+if (servesWeb)
+{
+    app.UseDefaultFiles();
+    app.UseStaticFiles();
+}
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
@@ -195,6 +212,22 @@ app.MapGet("/api/prior-studies", async (string patient, SiimClient siim, Cancell
 
     return Results.Ok(await siim.GetStudiesAsync(patient, cancellationToken));
 });
+
+if (servesWeb)
+{
+    // Angular routes such as /desk and /office load index.html. Unknown /api paths stay 404.
+    app.MapFallback(async context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+        {
+            context.Response.StatusCode = StatusCodes.Status404NotFound;
+            return;
+        }
+
+        context.Response.ContentType = "text/html; charset=utf-8";
+        await context.Response.SendFileAsync(Path.Combine(webRoot, "index.html"));
+    });
+}
 
 app.Run();
 
