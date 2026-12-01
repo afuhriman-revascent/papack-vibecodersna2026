@@ -82,6 +82,7 @@ The rule engine writes one sentence every time it selects a rule, including when
 | `samples/messy-knee-handwritten.txt` | Shorthand fax (Rt, Mbr ID, CPT#, wks) that the knee rule still reads. |
 | `samples/*.pdf` | Text-layer PDFs of the Rowe and 0847 faxes and their replies for the print agent. `scanned-no-text.pdf` has no text layer, so intake answers 422 and the agent moves it to `rejected`. |
 | `src/Api.Tests/expected-verdicts.json` | Expected rule, verdict and unmet criteria for every sample fax, with and without the judge. |
+| `EXPECTED-OUTCOMES.md` | Notes for the fail and missing sample faxes. The checked verdicts are in `expected-verdicts.json`. |
 | `src/Api/Evaluation/ReferralEngine.cs` | Matches a CPT to a rule and records a line citation for each criterion. |
 | `src/Api/Program.cs` | HTTP routes. |
 | `src/Web/src/app/desk.html` | Imaging desk. Sample cards, other orders, checklist, gap letter, citations, packet. |
