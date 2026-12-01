@@ -26,6 +26,7 @@ Browser
                         |-- hackathon.siim.org   (optional prior studies)
                         |-- api.typesafe.ai      (optional clinical judgment)
                         |-- generativelanguage.googleapis.com   (optional scan transcription, Gemini)
+                        |-- tesseract + pdftoppm in the API image   (local OCR when Gemini cannot read a scan)
 Office PDF printer
   |
   +-- PaPack.Agent watches a folder
@@ -114,7 +115,11 @@ cp .env.example .env
 | `SIIM_API_KEY` | API | `apikey` header for `https://hackathon.siim.org`. Prior studies are unavailable when this is empty. |
 | `GEMINI_API_KEY` | API | Key for the Gemini API, sent as the `x-goog-api-key` header. `Gemini:ApiKey` in `src/Api/appsettings.json` is the same setting and is an empty placeholder. Do not commit a real key there. Scans get the "no text layer" answer when the key or the model is empty. |
 | `GEMINI_MODEL` | API | Gemini model id. Also `Gemini:Model`. Set this to `gemini-3.5-flash-lite`. Empty by default, so scan reading is off until it is set. |
-| `GEMINI_TIMEOUT_SECONDS` | API | Seconds to wait for one Gemini call. Also `Gemini:TimeoutSeconds`. Default 50. A failed call is tried once more. |
+| `GEMINI_TIMEOUT_SECONDS` | API | Seconds to wait for one Gemini call. Also `Gemini:TimeoutSeconds`. Default 30. A failed call is tried once more. |
+| `TESSERACT_TIMEOUT_SECONDS` | API | Seconds local OCR may take for one file. Also `Tesseract:TimeoutSeconds`. Default 60. |
+| `TESSERACT_MAX_PAGES` | API | Pages of a scanned PDF that local OCR reads. Also `Tesseract:MaxPages`. Default 10. A longer PDF adds a note that only the first pages were read. |
+| `TESSERACT_DPI`, `TESSERACT_LANGUAGE` | API | Render resolution for PDF pages (default 300) and Tesseract language (default `eng`). Also `Tesseract:Dpi` and `Tesseract:Language`. |
+| `TESSERACT_PATH`, `PDFTOPPM_PATH`, `PDFINFO_PATH` | API | Paths to the OCR tools. The API image installs them, so these are only for running the API outside Docker. Without them, local OCR is off. |
 | `TYPESAFE_API_KEY` | API | Bearer token for `POST https://api.typesafe.ai/v1/systemone`. Semantic rows stay `not configured` when this is empty. The Rowe checklist does not need it. |
 | `INTAKE_TOKEN` | API and agent | Shared secret in the `X-Intake-Token` header. Compose defaults it to `demo-intake` when unset. An empty token makes `/api/intake` return 401. |
 | `Paths__Rules`, `Paths__Samples`, `Paths__Data` | API | Directories for rule JSON, sample faxes, and saved prints. Compose sets these to `/rules`, `/samples`, and `/data`. |
@@ -138,6 +143,8 @@ TypeSafe only judges a quoted semantic line. The request uses model `jev-latest`
 
 No other host is called. The hackathon server has no referral or coverage resources, so faxes are not loaded from it.
 
+When Gemini is not configured, rejects the request, is unavailable or finds no text, local OCR reads the scan: `pdftoppm` renders PDF pages at 300 DPI and `tesseract` reads each page inside the API container. Nothing leaves the container on this path. The transcript decisions then say that Tesseract read the scan and why Gemini did not, and the desk shows the same reason when the upload finishes. If neither reader can read the file, the old answers stand: 422 for no text, 503 when Gemini is unavailable and OCR found nothing.
+
 Gemini only transcribes. It is told to copy the page line by line and to write `[unreadable]` instead of guessing. The rule files still decide every verdict and cite every line. A transcribed fax adds `transcript` decisions: one that says Gemini read a scan, and one for each NPI that fails its check digit, CPT that is not five digits, ICD-10 value with the wrong shape, or unreadable part. Nothing in the transcript is corrected.
 
 A rejected key or model is not retried. The 503 body includes Google's error message, and the API log records that message. The log does not record the key.
@@ -155,7 +162,7 @@ The key comes from `IGeminiCredentials`. `ConfigurationGeminiCredentials` reads 
 | `GET` | `/api/samples/{id}` | Fax text for one sample, plus its reply id when one is paired. |
 | `GET` | `/api/rules/{id}` | Raw rule JSON, for example `LOW-BACK-004`. |
 | `POST` | `/api/evaluations` | Body `{ text, source, officeName, patientId }`. Returns the verdict, checklist, cited rows, and `decisions`. `source` `office` also stores a delivery the imaging desk opens. |
-| `POST` | `/api/extract` | Multipart PDF, PNG, JPEG or WebP from the desk. Returns `{ text, origin }`, where `origin` is `text-layer` or `gemini`. Returns 422 when no text can be read, 413 over 14 MB, 415 for other types including TIFF, and 503 when Gemini is unavailable. |
+| `POST` | `/api/extract` | Multipart PDF, PNG, JPEG or WebP from the desk. Returns `{ text, origin, note }`, where `origin` is `text-layer`, `gemini` or `tesseract`, and `note` says why local OCR was used. Returns 422 when no text can be read, 413 over 14 MB, 415 for other types including TIFF, and 503 when Gemini is unavailable. |
 | `POST` | `/api/intake` | Multipart PDF from the print agent. Requires `X-Intake-Token`. Reads text the same way as `/api/extract`, with the same status codes. |
 | `GET` | `/api/deliveries` | Recent print deliveries. |
 | `POST` | `/api/prints/gap` or `/api/prints/packet` | Stores an HTML copy of the current trace under the data directory. |
@@ -215,7 +222,7 @@ Rule files decide the verdict. A rule has an id, CPT codes, an `outcome` of `aut
 
 Several rules can share a CPT. A rule may set `payerMatch`, a regex run against the fax. The engine picks the first rule for the CPT whose `payerMatch` matches, and otherwise the rule for that CPT with no `payerMatch`. Every criterion must be met for Auth required, so a rule cannot express "red flag or conservative care". Express payer differences as separate rules or `min` thresholds.
 
-`TextExtractor` reads an upload in order: the text layer the desk writes, then Gemini for scans. A PDF the desk wrote never reaches Gemini. `POST /api/evaluations` takes an optional `textOrigin`. The desk sends `gemini` for a transcribed scan so the transcript decisions come first. Tests in `src/Api.Tests/TextExtractionTests.cs` use a fake transcriber and a fake HTTP handler. They make no Gemini calls.
+`TextExtractor` reads an upload in order: the text layer the desk writes, then `FallbackTranscriber`, which tries Gemini and then Tesseract. A PDF the desk wrote never reaches either reader. `POST /api/evaluations` takes optional `textOrigin` and `textNote`. The desk sends them for a transcribed scan so the transcript decisions come first. nginx waits up to 180 seconds for `/api`, which covers two Gemini tries and local OCR. Tests in `src/Api.Tests/TextExtractionTests.cs` use a fake transcriber and a fake HTTP handler. They make no Gemini calls.
 
 `ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Each evaluation adds a `rule` decision. A semantic row with no quote adds "TypeSafe was not asked." A quoted semantic row adds one TypeSafe sentence: documented, not documented, needs a person to review, or not configured. Not configured cannot complete the packet. `TypeSafeJudge` reads `answers` and still accepts an older `nouls` body. `src/Api.Tests/TypeSafeJudgeTests.cs` checks the 0.7 and 0.3 thresholds against that `answers` shape.
 
