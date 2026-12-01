@@ -10,7 +10,10 @@ services:
       - web
 
   api:
-    build: ./src/Api
+    build:
+      context: ./src/Api
+      additional_contexts:
+        certs: ./certs
     env_file:
       - .env
     environment:
@@ -28,7 +31,10 @@ services:
     build: ./src/Web
 
   agent:
-    build: ./src/Agent
+    build:
+      context: ./src/Agent
+      additional_contexts:
+        certs: ./certs
     environment:
       INTAKE_URL: http://api:8080/api/intake
       INTAKE_TOKEN: ${INTAKE_TOKEN:-demo-intake}

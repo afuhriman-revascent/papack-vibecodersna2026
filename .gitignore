@@ -6,3 +6,6 @@ dist/
 .angular/
 data/
 *.user
+
+# Extra root certificates for corporate HTTPS proxies (see certs/README.md)
+certs/*.crt
