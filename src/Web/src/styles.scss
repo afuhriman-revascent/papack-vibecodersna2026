@@ -426,7 +426,8 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
 .choice:hover,
 .choice:focus-visible {
   outline: 2px solid rgba(8, 117, 106, 0.45);
-  outline-offset: 2px;
+  /* Drawn inside the card. The stepper clips anything outside its content area, which cut the outer edges. */
+  outline-offset: -2px;
 }
 
 .eyebrow {
