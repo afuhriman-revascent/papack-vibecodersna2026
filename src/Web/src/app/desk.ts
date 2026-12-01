@@ -172,7 +172,10 @@ export class Desk {
         this.scanning.set(false);
         this.text.set(result.text);
         this.patientId.set(null);
-        this.evaluate(result.text, null, result.origin);
+        if (result.note) {
+          this.snack.open(result.note, 'Close', { duration: 7000 });
+        }
+        this.evaluate(result.text, null, result.origin, result.note ?? undefined);
       },
       error: (error: HttpErrorResponse) => {
         this.scanning.set(false);
@@ -236,11 +239,11 @@ export class Desk {
     return 'banner banner--alert';
   }
 
-  private evaluate(text: string, patientId: string | null, textOrigin?: string): void {
+  private evaluate(text: string, patientId: string | null, textOrigin?: string, textNote?: string): void {
     this.busy.set(true);
     this.studies.set([]);
     this.patientName.set(null);
-    this.pack.evaluate(text, patientId, 'paste', undefined, textOrigin).subscribe({
+    this.pack.evaluate(text, patientId, 'paste', undefined, textOrigin, textNote).subscribe({
       next: (trace) => {
         this.pack.trace.set({ ...trace, patientId: patientId ?? trace.patientId });
         this.busy.set(false);

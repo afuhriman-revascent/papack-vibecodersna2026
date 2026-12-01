@@ -14,4 +14,5 @@ public enum TranscriptionStatus
     Unavailable,
 }
 
-public sealed record Transcription(TranscriptionStatus Status, string? Text = null, string? Detail = null);
+/// <param name="Engine">Which reader produced the text: "gemini" or "tesseract".</param>
+public sealed record Transcription(TranscriptionStatus Status, string? Text = null, string? Detail = null, string? Engine = null);

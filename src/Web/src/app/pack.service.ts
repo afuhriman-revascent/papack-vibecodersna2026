@@ -65,21 +65,30 @@ export class PackService {
     );
   }
 
-  evaluate(text: string, patientId: string | null, source = 'paste', officeName?: string, textOrigin?: string) {
+  evaluate(
+    text: string,
+    patientId: string | null,
+    source = 'paste',
+    officeName?: string,
+    textOrigin?: string,
+    textNote?: string,
+  ) {
     return this.http.post<EvaluationTrace>('/api/evaluations', {
       text,
       source,
       officeName,
       patientId,
       textOrigin,
+      textNote,
     });
   }
 
   extract(file: File) {
     const body = new FormData();
     body.append('file', file);
-    // origin is 'text-layer' for PDFs the desk can read directly and 'gemini' for transcribed scans.
-    return this.http.post<{ text: string; origin: string }>('/api/extract', body);
+    // origin is 'text-layer' for PDFs the desk can read directly, 'gemini' for scans Gemini read,
+    // and 'tesseract' for scans local OCR read. note says why the backup was used.
+    return this.http.post<{ text: string; origin: string; note: string | null }>('/api/extract', body);
   }
 
   rule(id: string) {

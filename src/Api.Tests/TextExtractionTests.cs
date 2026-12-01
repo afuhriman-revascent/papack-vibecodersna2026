@@ -215,6 +215,93 @@ public class TextExtractionTests
         Assert.Equal(1, handler.Calls);
     }
 
+    [Fact]
+    public async Task Fallback_keeps_gemini_when_it_reads_the_scan()
+    {
+        var gemini = new FakeTranscriber(new Transcription(TranscriptionStatus.Read, "CPT 72148", Engine: TextExtractor.Gemini));
+        var tesseract = new FakeTranscriber(new Transcription(TranscriptionStatus.Read, "should not be used", Engine: TextExtractor.Tesseract));
+
+        var result = await Fallback(gemini, tesseract).TranscribeAsync([1], "image/png", CancellationToken.None);
+
+        Assert.Equal(TextExtractor.Gemini, result.Engine);
+        Assert.Equal(0, tesseract.Calls);
+    }
+
+    [Fact]
+    public async Task Fallback_uses_tesseract_when_gemini_rejects_and_says_why()
+    {
+        var gemini = new FakeTranscriber(new Transcription(TranscriptionStatus.Unavailable, Detail: "Gemini rejected the request (401: API key not valid.)."));
+        var tesseract = new FakeTranscriber(new Transcription(TranscriptionStatus.Read, "NPI: 1497758544", Engine: TextExtractor.Tesseract));
+
+        var result = await Fallback(gemini, tesseract).TranscribeAsync([1], "image/png", CancellationToken.None);
+
+        Assert.Equal(TranscriptionStatus.Read, result.Status);
+        Assert.Equal(TextExtractor.Tesseract, result.Engine);
+        Assert.Equal("NPI: 1497758544", result.Text);
+        Assert.Contains("401", result.Detail);
+        Assert.Contains("local OCR (Tesseract)", result.Detail);
+    }
+
+    [Theory]
+    [InlineData(TranscriptionStatus.NotConfigured, TranscriptionStatus.NotConfigured, TranscriptionStatus.NotConfigured)]
+    [InlineData(TranscriptionStatus.Unavailable, TranscriptionStatus.Empty, TranscriptionStatus.Unavailable)]
+    [InlineData(TranscriptionStatus.NotConfigured, TranscriptionStatus.Unavailable, TranscriptionStatus.Unavailable)]
+    [InlineData(TranscriptionStatus.Empty, TranscriptionStatus.Empty, TranscriptionStatus.Empty)]
+    [InlineData(TranscriptionStatus.NotConfigured, TranscriptionStatus.Empty, TranscriptionStatus.Empty)]
+    public async Task Fallback_when_neither_reads(TranscriptionStatus gemini, TranscriptionStatus tesseract, TranscriptionStatus expected)
+    {
+        var result = await Fallback(new FakeTranscriber(new Transcription(gemini)), new FakeTranscriber(new Transcription(tesseract)))
+            .TranscribeAsync([1], "image/png", CancellationToken.None);
+
+        Assert.Equal(expected, result.Status);
+    }
+
+    [Fact]
+    public async Task Extractor_reports_tesseract_origin_and_the_reason()
+    {
+        var gemini = new FakeTranscriber(new Transcription(TranscriptionStatus.NotConfigured));
+        var tesseract = new FakeTranscriber(new Transcription(TranscriptionStatus.Read, "CPT 73721", Engine: TextExtractor.Tesseract));
+        var scan = File.ReadAllBytes(Path.Combine(Root(), "samples", "scanned-no-text.pdf"));
+
+        var result = await new TextExtractor(Fallback(gemini, tesseract)).ExtractAsync(scan, CancellationToken.None);
+
+        Assert.Equal(ExtractionStatus.Read, result.Status);
+        Assert.Equal(TextExtractor.Tesseract, result.Origin);
+        Assert.Contains("Gemini is not configured", result.Note);
+        Assert.True(TextExtractor.IsTranscribed(result.Origin));
+    }
+
+    [Fact]
+    public async Task Tesseract_that_is_not_installed_is_not_configured()
+    {
+        var configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Tesseract:Path"] = "/nonexistent/tesseract-for-tests" })
+            .Build();
+        var tesseract = new TesseractTranscriber(configuration, NullLogger<TesseractTranscriber>.Instance);
+
+        var result = await tesseract.TranscribeAsync([.. PngHeader, 0], "image/png", CancellationToken.None);
+
+        Assert.Equal(TranscriptionStatus.NotConfigured, result.Status);
+    }
+
+    [Fact]
+    public void Tesseract_output_is_tidied()
+    {
+        Assert.Equal("FAX\nNPI: 1497758544\n\nPage two", TesseractTranscriber.Clean("FAX   \r\nNPI: 1497758544\n\n\n\f\nPage two\n\f"));
+    }
+
+    [Fact]
+    public void Notes_name_local_ocr_and_carry_the_fallback_reason()
+    {
+        var notes = TranscriptNotes.For("CPT 72148", TextExtractor.Tesseract, "Gemini is not configured, so local OCR (Tesseract) read this scan.");
+
+        Assert.Contains("Tesseract", notes[0].Sentence);
+        Assert.Contains(notes, note => note.Sentence.StartsWith("Gemini is not configured", StringComparison.Ordinal));
+    }
+
+    private static FallbackTranscriber Fallback(ITextTranscriber gemini, ITextTranscriber tesseract) =>
+        new(gemini, tesseract, NullLogger<FallbackTranscriber>.Instance);
+
     private static GeminiTranscriber Transcriber(FakeHandler handler) =>
         new(
             new HttpClient(handler),

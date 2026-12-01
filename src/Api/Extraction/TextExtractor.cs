@@ -11,18 +11,23 @@ public enum ExtractionStatus
     Unavailable,
 }
 
-public sealed record ExtractionResult(ExtractionStatus Status, string? Text, string Origin, string? Error);
+/// <param name="Note">Why a backup reader was used, or other facts about the read, for the decisions list.</param>
+public sealed record ExtractionResult(ExtractionStatus Status, string? Text, string Origin, string? Error, string? Note = null);
 
 /// <summary>
 /// Turns an uploaded or printed file into fax text.
 /// 1. The PDF text layer the desk itself writes (unchanged behavior, free, instant).
-/// 2. Gemini transcription for scanned PDFs and images.
-/// When Gemini is not configured, a scan gets the same "no text layer" answer as before.
+/// 2. Gemini transcription for scanned PDFs and images, then local Tesseract OCR when Gemini cannot read it
+///    (see <see cref="FallbackTranscriber"/>).
+/// When neither reader is available, a scan gets the same "no text layer" answer as before.
 /// </summary>
 public sealed class TextExtractor(ITextTranscriber transcriber)
 {
     public const string TextLayer = "text-layer";
     public const string Gemini = "gemini";
+    public const string Tesseract = "tesseract";
+
+    public static bool IsTranscribed(string? origin) => origin is Gemini or Tesseract;
 
     // Inline Gemini requests are capped at about 20 MB. Base64 adds a third, so keep files under 14 MB.
     public const int MaxBytes = 14 * 1024 * 1024;
@@ -55,7 +60,7 @@ public sealed class TextExtractor(ITextTranscriber transcriber)
         return transcription.Status switch
         {
             TranscriptionStatus.Read when !TranscriptNotes.OnlyUnreadable(transcription.Text!) =>
-                new ExtractionResult(ExtractionStatus.Read, transcription.Text, Gemini, null),
+                new ExtractionResult(ExtractionStatus.Read, transcription.Text, transcription.Engine ?? Gemini, null, transcription.Detail),
             TranscriptionStatus.Unavailable =>
                 new ExtractionResult(ExtractionStatus.Unavailable, null, Gemini, $"The scan could not be read right now. {transcription.Detail} Try again, or paste the text.".Replace("  ", " ")),
             _ => new ExtractionResult(ExtractionStatus.NoText, null, Gemini, NoTextMessage),

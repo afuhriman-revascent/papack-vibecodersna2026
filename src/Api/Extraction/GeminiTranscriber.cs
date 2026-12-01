@@ -36,7 +36,7 @@ public sealed class GeminiTranscriber(HttpClient http, IGeminiCredentials creden
         }
 
         var configured = configuration["GEMINI_TIMEOUT_SECONDS"] ?? configuration["Gemini:TimeoutSeconds"];
-        var perAttempt = TimeSpan.FromSeconds(int.TryParse(configured, out var seconds) && seconds > 0 ? seconds : 50);
+        var perAttempt = TimeSpan.FromSeconds(int.TryParse(configured, out var seconds) && seconds > 0 ? seconds : 30);
         var body = JsonSerializer.Serialize(new
         {
             contents = new[]
@@ -107,7 +107,7 @@ public sealed class GeminiTranscriber(HttpClient http, IGeminiCredentials creden
                 var text = ReadText(json);
                 return string.IsNullOrWhiteSpace(text)
                     ? new Transcription(TranscriptionStatus.Empty)
-                    : new Transcription(TranscriptionStatus.Read, text);
+                    : new Transcription(TranscriptionStatus.Read, text, Engine: TextExtractor.Gemini);
             }
         }
 

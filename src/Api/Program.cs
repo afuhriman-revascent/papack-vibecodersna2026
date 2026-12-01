@@ -45,7 +45,13 @@ builder.Services.AddHttpClient<SiimClient>();
 builder.Services.AddHttpClient<IClinicalJudge, TypeSafeJudge>();
 // Scan reading. Swap ConfigurationGeminiCredentials for a Secret Manager implementation when one exists.
 builder.Services.AddSingleton<IGeminiCredentials, ConfigurationGeminiCredentials>();
-builder.Services.AddHttpClient<ITextTranscriber, GeminiTranscriber>(client => client.Timeout = Timeout.InfiniteTimeSpan);
+// Gemini reads scans first. Local Tesseract OCR reads them when Gemini cannot.
+builder.Services.AddHttpClient<GeminiTranscriber>(client => client.Timeout = Timeout.InfiniteTimeSpan);
+builder.Services.AddSingleton<TesseractTranscriber>();
+builder.Services.AddTransient<ITextTranscriber>(services => new FallbackTranscriber(
+    services.GetRequiredService<GeminiTranscriber>(),
+    services.GetRequiredService<TesseractTranscriber>(),
+    services.GetRequiredService<ILogger<FallbackTranscriber>>()));
 builder.Services.AddTransient<TextExtractor>();
 
 var app = builder.Build();
@@ -92,7 +98,7 @@ app.MapPost("/api/evaluations", async (EvaluationRequest request, ReferralEngine
     }
 
     var source = request.Source ?? "paste";
-    var notes = request.TextOrigin == TextExtractor.Gemini ? TranscriptNotes.For(request.Text) : null;
+    var notes = TextExtractor.IsTranscribed(request.TextOrigin) ? TranscriptNotes.For(request.Text, request.TextOrigin, request.TextNote) : null;
     var trace = await referralEngine.EvaluateAsync(
         request.Text,
         rules.Rules,
@@ -138,7 +144,7 @@ app.MapPost("/api/extract", async (HttpRequest request, TextExtractor extractor,
     await file.CopyToAsync(buffer, cancellationToken);
     var extraction = await extractor.ExtractAsync(buffer.ToArray(), cancellationToken);
     return extraction.Status == ExtractionStatus.Read
-        ? Results.Ok(new { text = extraction.Text, origin = extraction.Origin })
+        ? Results.Ok(new { text = extraction.Text, origin = extraction.Origin, note = extraction.Note })
         : ExtractionFailure(extraction);
 });
 
@@ -171,7 +177,7 @@ app.MapPost("/api/intake", async (HttpRequest request, ReferralEngine referralEn
     }
 
     var text = extraction.Text!;
-    var notes = extraction.Origin == TextExtractor.Gemini ? TranscriptNotes.For(text) : null;
+    var notes = TextExtractor.IsTranscribed(extraction.Origin) ? TranscriptNotes.For(text, extraction.Origin, extraction.Note) : null;
     var office = form["office"].ToString();
     var trace = await referralEngine.EvaluateAsync(text, rules.Rules, judge, "print", string.IsNullOrWhiteSpace(office) ? "Ordering office" : office, null, cancellationToken, notes);
     store.Remember(trace);
@@ -228,8 +234,11 @@ public sealed class EvaluationRequest
     public string? OfficeName { get; set; }
     public string? PatientId { get; set; }
 
-    // "gemini" when the desk got this text from a scan. Adds transcript notes to the decisions.
+    // "gemini" or "tesseract" when the desk got this text from a scan. Adds transcript notes to the decisions.
     public string? TextOrigin { get; set; }
+
+    // Why the backup reader was used, as returned by /api/extract.
+    public string? TextNote { get; set; }
 }
 
 public sealed class SampleFax

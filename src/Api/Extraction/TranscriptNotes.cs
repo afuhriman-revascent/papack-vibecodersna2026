@@ -17,12 +17,19 @@ public static class TranscriptNotes
     private static readonly Regex Icd = new(@"(?i)\bICD-?10(?:-CM)?\s*:?[ \t]*([A-Z0-9][A-Z0-9.]{2,8})", RegexOptions.CultureInvariant, Limit);
     private static readonly Regex IcdShape = new(@"^[A-Z][0-9][0-9A-Z](\.[0-9A-Z]{1,4})?$", RegexOptions.CultureInvariant, Limit);
 
-    public static IReadOnlyList<Decision> For(string text)
+    public static IReadOnlyList<Decision> For(string text, string? engine = TextExtractor.Gemini, string? note = null)
     {
         var notes = new List<Decision>
         {
-            new("transcript", "Gemini transcribed this text from a scan. Check key values against the original."),
+            engine == TextExtractor.Tesseract
+                ? new("transcript", "Local OCR (Tesseract) read this text from a scan. OCR can confuse O and 0 or l and 1. Check key values against the original.")
+                : new("transcript", "Gemini transcribed this text from a scan. Check key values against the original."),
         };
+
+        if (!string.IsNullOrWhiteSpace(note))
+        {
+            notes.Add(new("transcript", note.Trim()));
+        }
 
         var unreadable = Regex.Matches(text, Regex.Escape(Unreadable), RegexOptions.CultureInvariant, Limit).Count;
         if (unreadable > 0)
