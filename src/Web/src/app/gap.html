@@ -3,14 +3,7 @@
     <p class="no-print back"><a mat-button routerLink="/desk"><mat-icon>arrow_back</mat-icon> Back to the desk</a></p>
     @if (pack.trace(); as current) {
       <article class="pp-card document">
-        <p class="eyebrow">Gap request</p>
-        <h1>To: {{ office }}</h1>
-        <p>We cannot complete prior authorization until you answer the items below.</p>
-        <ol class="letter-list">
-          @for (item of current.checklist; track item.criterionId) {
-            <li>{{ item.sentence }} ({{ item.ruleId }})</li>
-          }
-        </ol>
+        <app-gap-letter [trace]="current" [office]="office" />
         <div class="actions no-print">
           <button mat-flat-button class="pp-btn-primary" type="button" (click)="print()">
             <mat-icon>print</mat-icon>

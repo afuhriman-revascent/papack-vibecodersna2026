@@ -313,6 +313,18 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
   color: var(--pp-hold);
 }
 
+/* Unknown: the fax does not say either way. Its own look, so it never reads as met or missing. */
+.pp-chip--unknown {
+  background: rgba(47, 79, 134, 0.1);
+  color: #2f4f86;
+  box-shadow: inset 0 0 0 1px rgba(47, 79, 134, 0.45);
+}
+
+.unknown-action {
+  color: #2f4f86;
+  font-weight: 500;
+}
+
 .pp-muted {
   color: var(--pp-muted);
 }
@@ -698,6 +710,71 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
 
 .document .letter-list li {
   margin-bottom: 8px;
+}
+
+.letter-from {
+  color: var(--pp-muted);
+}
+
+.letter-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 24px;
+  margin: 16px 0 20px;
+  padding: 14px 16px;
+  border: 1px solid var(--pp-border);
+  border-radius: 10px;
+}
+
+.letter-facts dt {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pp-muted);
+}
+
+.letter-facts dd {
+  margin: 2px 0 0;
+  font-weight: 500;
+}
+
+.document .letter-questions li {
+  margin-bottom: 18px;
+}
+
+.blank {
+  display: inline-block;
+  min-width: 220px;
+  margin-left: 6px;
+  border-bottom: 1px solid var(--pp-ink);
+  vertical-align: baseline;
+}
+
+.blank--short {
+  min-width: 120px;
+}
+
+.letter-note {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: #2f4f86;
+}
+
+.letter-sign {
+  margin-top: 28px;
+}
+
+.letter-rule {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--pp-muted);
+}
+
+.not-on-fax {
+  color: var(--pp-muted);
+  font-style: italic;
 }
 
 .back {

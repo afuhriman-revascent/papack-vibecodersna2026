@@ -17,7 +17,8 @@ import { interval } from 'rxjs';
 import { PackService, SampleSummary } from './pack.service';
 import { RuleDialog } from './rule-dialog';
 import { Shell } from './shell';
-import { chipClass, citedLineNumbers, faxLines, officeLabel, statusLabel } from './workflow';
+import { GapLetter } from './gap-letter';
+import { chipClass, citedLineNumbers, faxLines, gapText, isUnknown, officeLabel, statusLabel, verdictChipClass } from './workflow';
 
 @Component({
   selector: 'app-desk',
@@ -31,6 +32,7 @@ import { chipClass, citedLineNumbers, faxLines, officeLabel, statusLabel } from 
     MatSelectModule,
     MatStepperModule,
     MatTableModule,
+    GapLetter,
     Shell,
   ],
   templateUrl: './desk.html',
@@ -60,6 +62,8 @@ export class Desk {
   readonly step = this.pack.deskStep;
   readonly chipClass = chipClass;
   readonly statusLabel = statusLabel;
+  readonly gapText = gapText;
+  readonly isUnknown = isUnknown;
   readonly faxLines = faxLines;
 
   readonly office = computed(() => officeLabel(this.trace()));
@@ -129,7 +133,7 @@ export class Desk {
 
   // Same colors as the verdict chip on the Gaps step.
   verdictChip(verdict: string): string {
-    return chipClass(verdict === 'Auth not required' ? 'met' : verdict === 'Auth required' ? 'unknown' : 'blocking');
+    return verdictChipClass(verdict);
   }
 
   load(id: string): void {

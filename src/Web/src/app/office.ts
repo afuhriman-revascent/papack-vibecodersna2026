@@ -6,7 +6,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatStepperModule } from '@angular/material/stepper';
 import { EvaluationTrace, PackService, SampleSummary } from './pack.service';
 import { Shell } from './shell';
-import { chipClass, statusLabel } from './workflow';
+import { chipClass, gapText, isUnknown, statusLabel } from './workflow';
 
 interface Story {
   id: string;
@@ -58,6 +58,8 @@ export class Office {
   readonly trace = this.pack.trace;
   readonly chipClass = chipClass;
   readonly statusLabel = statusLabel;
+  readonly gapText = gapText;
+  readonly isUnknown = isUnknown;
 
   readonly gaps = computed(() => this.trace()?.checklist.length ?? 0);
   readonly outcome = computed(() => {

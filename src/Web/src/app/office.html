@@ -38,7 +38,10 @@
                 @for (item of current.checklist; track item.criterionId) {
                   <li class="gap-item">
                     <span [class]="chipClass(item.status)">{{ statusLabel(item.status) }}</span>
-                    <span class="sentence">{{ item.sentence }}</span>
+                    <span class="sentence">{{ gapText(item) }}</span>
+                    @if (isUnknown(item)) {
+                      <span class="why unknown-action">The imaging center will ask about this. It will not guess.</span>
+                    }
                   </li>
                 }
               </ul>

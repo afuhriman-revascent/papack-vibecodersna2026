@@ -78,7 +78,7 @@
         <ng-template matStepLabel>Gaps</ng-template>
         @if (trace(); as current) {
           <div [class]="verdictClass()" role="status">
-            <span [class]="chipClass(current.verdict === 'Auth not required' ? 'met' : current.verdict === 'Auth required' ? 'unknown' : 'blocking')">
+            <span [class]="verdictChip(current.verdict)">
               {{ current.verdict }}
             </span>
             <h2>{{ current.exam || 'No exam on file' }}</h2>
@@ -97,7 +97,10 @@
                   @for (item of current.checklist; track item.criterionId) {
                     <li class="gap-item">
                       <span [class]="chipClass(item.status)">{{ statusLabel(item.status) }}</span>
-                      <span class="sentence">{{ item.sentence }}</span>
+                      <span class="sentence">{{ gapText(item) }}</span>
+                      @if (isUnknown(item)) {
+                        <span class="why unknown-action">Ask, don't guess. The fax does not say either way, so this goes in the gap request.</span>
+                      }
                       <span class="why">{{ item.ruleId }}</span>
                     </li>
                   }
@@ -116,18 +119,7 @@
         <ng-template matStepLabel>Ask</ng-template>
         @if (trace(); as current) {
           <article class="pp-card document">
-            <p class="eyebrow">Gap request</p>
-            <h1>To: {{ office() }}</h1>
-            @if (current.checklist.length === 0) {
-              <p>Nothing to send. The fax already answers {{ current.ruleId || 'the rule' }}.</p>
-            } @else {
-              <p>We cannot complete prior authorization until you answer the items below.</p>
-              <ol class="letter-list">
-                @for (item of current.checklist; track item.criterionId) {
-                  <li>{{ item.sentence }} ({{ item.ruleId }})</li>
-                }
-              </ol>
-            }
+            <app-gap-letter [trace]="current" [office]="office()" />
           </article>
         }
       </mat-step>
@@ -171,11 +163,11 @@
               </ng-container>
               <ng-container matColumnDef="line">
                 <th mat-header-cell *matHeaderCellDef>Line</th>
-                <td mat-cell *matCellDef="let row">{{ row.line }}</td>
+                <td mat-cell *matCellDef="let row">{{ row.line ?? '-' }}</td>
               </ng-container>
               <ng-container matColumnDef="quote">
                 <th mat-header-cell *matHeaderCellDef>Fax quote</th>
-                <td mat-cell *matCellDef="let row" class="quote">{{ row.quote }}</td>
+                <td mat-cell *matCellDef="let row" class="quote" [class.not-on-fax]="!row.quote">{{ row.quote || '- not on the fax.' }}</td>
               </ng-container>
               <tr mat-header-row *matHeaderRowDef="columns"></tr>
               <tr mat-row *matRowDef="let row; columns: columns"></tr>

@@ -13,7 +13,7 @@
         } @else {
           <ol class="letter-list">
             @for (item of current.checklist; track item.criterionId) {
-              <li>{{ item.status }}: {{ item.sentence }}</li>
+              <li>{{ gapText(item) }}</li>
             }
           </ol>
         }
@@ -25,6 +25,8 @@
               {{ row.ruleId }} section {{ row.section }}: {{ row.sentence }} — {{ row.status }}
               @if (row.line) {
                 line {{ row.line }}: {{ row.quote }}
+              } @else {
+                - not on the fax.
               }
             </li>
           }
