@@ -446,15 +446,50 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
   font-weight: 600;
 }
 
-.other-heading {
-  margin: 22px 0 10px;
-  font-size: 16px;
+/* Fax step: one column, the same gap between every section. */
+.fax-start {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.fax-start > .step-copy p {
+  margin-bottom: 0;
+}
+
+.fax-start > .or-row {
+  margin: 0;
 }
 
 .other-orders {
+  width: 100%;
+}
+
+.order-option {
   display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+}
+
+.order-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Let the selected value use the full width so its status sits at the right edge, as in the list. */
+.other-orders .mat-mdc-select-value-text,
+.other-orders mat-select-trigger {
+  display: block;
+  width: 100%;
+}
+
+/* The option list is rendered in an overlay, so these rules are global. */
+.other-orders-panel .mat-mdc-option .mdc-list-item__primary-text {
+  width: 100%;
 }
 
 .decision {

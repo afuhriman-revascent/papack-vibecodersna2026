@@ -24,6 +24,8 @@ export interface SampleSummary {
   patientId: string;
   demo: boolean;
   reply: string | null;
+  // Verdict the rule engine gives this sample: Auth required, Auth not required or Cannot determine.
+  status: string | null;
 }
 
 export interface EvaluationTrace {

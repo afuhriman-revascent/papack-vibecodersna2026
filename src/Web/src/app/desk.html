@@ -11,41 +11,67 @@
     <mat-stepper class="pp-stepper" linear [selectedIndex]="step()" (selectedIndexChange)="step.set($event)">
       <mat-step [completed]="passed(0)">
         <ng-template matStepLabel>Fax</ng-template>
-        <div class="step-copy">
-          <h2>Start with the fax in front of you.</h2>
-          <p>Load a sample, upload a PDF, or paste the text. Then read it.</p>
-        </div>
-        <div class="choice-grid">
-          <button type="button" class="choice pp-card" (click)="load('rowe-lumbar')">
-            <span class="eyebrow">Five-minute demo</span>
-            <span class="name">Dr. Rowe lumbar MRI</span>
-            <span class="meta">Jean SIIM · CPT 72148 · two blocking gaps and one unknown</span>
-          </button>
-          <button type="button" class="choice pp-card" (click)="load('screening-mammo')">
-            <span class="eyebrow">Second sample</span>
-            <span class="name">Screening mammography</span>
-            <span class="meta">Sally SIIM · CPT 77067 · auth not required when age and screening are cited</span>
-          </button>
-        </div>
-        @if (others().length) {
-          <h2 class="other-heading">Other orders</h2>
-          <div class="other-orders">
-            @for (sample of others(); track sample.id) {
-              <button mat-stroked-button type="button" (click)="load(sample.id)">{{ sample.title }}</button>
-            }
+        <div class="fax-start">
+          <div class="step-copy">
+            <h2>Start with the fax in front of you.</h2>
+            <p>Load a sample, upload a PDF, or paste the text. Then read it.</p>
           </div>
-        }
-        <div class="or-row">
-          <button mat-stroked-button type="button" (click)="file.click()">
-            <mat-icon>file_upload</mat-icon>
-            Upload a PDF, image or text file
-          </button>
-          <input #file class="hidden-file" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,text/plain,application/pdf,image/png,image/jpeg,image/webp" (change)="onFile($event)" />
+          <div class="choice-grid">
+            <button type="button" class="choice pp-card" (click)="load('rowe-lumbar')">
+              <span class="eyebrow">Five-minute demo</span>
+              <span class="name">Dr. Rowe lumbar MRI</span>
+              <span class="meta">Jean SIIM · CPT 72148 · two blocking gaps and one unknown</span>
+            </button>
+            <button type="button" class="choice pp-card" (click)="load('screening-mammo')">
+              <span class="eyebrow">Second sample</span>
+              <span class="name">Screening mammography</span>
+              <span class="meta">Sally SIIM · CPT 77067 · auth not required when age and screening are cited</span>
+            </button>
+          </div>
+          @if (others().length) {
+            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="other-orders">
+              <mat-label>Other orders</mat-label>
+              <mat-select
+                panelClass="other-orders-panel"
+                placeholder="Choose a sample order"
+                [value]="selectedOther()"
+                (selectionChange)="pickOther($event.value)"
+              >
+                <mat-select-trigger>
+                  @if (selectedSample(); as chosen) {
+                    <span class="order-option">
+                      <span class="order-title">{{ chosen.title }}</span>
+                      @if (chosen.status) {
+                        <span [class]="verdictChip(chosen.status)">{{ chosen.status }}</span>
+                      }
+                    </span>
+                  }
+                </mat-select-trigger>
+                @for (sample of others(); track sample.id) {
+                  <mat-option [value]="sample.id">
+                    <span class="order-option">
+                      <span class="order-title">{{ sample.title }}</span>
+                      @if (sample.status) {
+                        <span [class]="verdictChip(sample.status)">{{ sample.status }}</span>
+                      }
+                    </span>
+                  </mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          }
+          <div class="or-row">
+            <button mat-stroked-button type="button" (click)="file.click()">
+              <mat-icon>file_upload</mat-icon>
+              Upload a PDF, image or text file
+            </button>
+            <input #file class="hidden-file" type="file" accept=".pdf,.txt,.png,.jpg,.jpeg,.webp,text/plain,application/pdf,image/png,image/jpeg,image/webp" (change)="onFile($event)" />
+          </div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="fax-field">
+            <mat-label>Or paste the fax</mat-label>
+            <textarea matInput rows="8" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
+          </mat-form-field>
         </div>
-        <mat-form-field appearance="outline" class="fax-field">
-          <mat-label>Or paste the fax</mat-label>
-          <textarea matInput rows="8" [ngModel]="text()" (ngModelChange)="text.set($event)"></textarea>
-        </mat-form-field>
       </mat-step>
 
       <mat-step [completed]="passed(1)">
