@@ -229,6 +229,7 @@ a {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  text-decoration: none;
 }
 
 .wordmark {
@@ -242,17 +243,6 @@ a {
 .facility {
   font-size: 13px;
   color: rgba(255, 255, 255, 0.72);
-}
-
-.topbar nav {
-  display: flex;
-  gap: 4px;
-}
-
-.topbar nav a,
-.topbar button {
-  --mdc-text-button-label-text-color: #ffffff;
-  color: #fff !important;
 }
 
 .main {
@@ -598,7 +588,6 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
 
 .subcopy {
   margin: 0 0 28px;
-  max-width: 62ch;
   font-size: 17px;
   color: var(--pp-muted);
 }
@@ -665,7 +654,6 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
 
 .solution p {
   margin: 8px 0 0;
-  max-width: 70ch;
 }
 
 .actions {

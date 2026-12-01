@@ -172,9 +172,6 @@ export class Desk {
         this.scanning.set(false);
         this.text.set(result.text);
         this.patientId.set(null);
-        if (result.note) {
-          this.snack.open(result.note, 'Close', { duration: 7000 });
-        }
         this.evaluate(result.text, null, result.origin, result.note ?? undefined);
       },
       error: (error: HttpErrorResponse) => {

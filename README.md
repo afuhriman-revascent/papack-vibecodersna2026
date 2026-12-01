@@ -2,6 +2,26 @@
 
 A prior-authorization desk for a freestanding imaging center and the office that ordered the exam. The office sends an order, the imaging desk reads a line-cited checklist, and either side can see the one-sentence reason for the rule and for any TypeSafe judgment.
 
+## How to Use
+
+The live app is at https://papack-vibecodersna2026.onrender.com. All data in it is synthetic.
+
+1. Download the test fax, [TEST_SCANNED_DOCUMENT.png](TEST_SCANNED_DOCUMENT.png). It is a scanned knee MRI referral from an ordering office.
+2. Open the desk at https://papack-vibecodersna2026.onrender.com/desk. The first load can take up to a minute while the free server wakes up.
+3. On the **Fax** step, click **Upload a PDF, image or text file** and choose the test fax. The app reads the text from the scan and moves to the next step by itself.
+4. On the **Gaps** step, the banner says **Auth required**. The payer needs prior authorization for this exam, and the fax has everything the payer's rule asks for, so nothing is listed as missing. Click **Show the citations**.
+5. On the **Citations** step, each row is one requirement from the rule. The row shows the fax line that meets it. Click **Build the payer packet**.
+6. On the **Packet** step, click **Print the packet**. In the print window, choose **Save as PDF**.
+
+What the app does:
+
+- It reads the fax. A scan is read by Gemini, or by local OCR when Gemini is not available.
+- It finds the CPT code on the fax and picks the payer rule for that exam from `rules/`.
+- It checks every requirement in the rule against the fax and cites the line that meets it. The verdict comes from the rule file, not from an AI model.
+- When something is missing, the **Gaps** step lists it, and the **Ask** step writes a gap request for the ordering office to fill in and fax back. To see this, pick **Case 0847 knee MRI** from **Other orders** on the Fax step. That fax is missing the NPI, laterality and conservative care.
+
+The **Ordering office** page, at https://papack-vibecodersna2026.onrender.com/office, shows the same exchange from the side of the office that sends the order.
+
 ## Key metadata
 
 | Item | Value |
