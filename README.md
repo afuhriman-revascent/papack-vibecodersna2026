@@ -132,8 +132,9 @@ Event keys start with `siimrsna_` and stop working on Dec 2, 2026 at 6:00 PM US 
 | --- | --- | --- | --- |
 | SIIM FHIR | `https://hackathon.siim.org/fhir/Patient/{id}` and `ImagingStudy?patient=Patient/{id}&_count=5` | Desk button "Prior studies" | `SiimClient`, header `apikey`, at most 4 calls in flight |
 | TypeSafe System One | `POST https://api.typesafe.ai/v1/systemone` | A semantic criterion has a quoted fax line | `TypeSafeJudge`, `Authorization: Bearer` |
-
 | Gemini API | `POST https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent` | An uploaded or printed file has no text layer the desk can read: a scanned PDF, PNG, JPEG or WebP | `GeminiTranscriber`, header `x-goog-api-key`, file sent inline |
+
+TypeSafe only judges a quoted semantic line. The request uses model `jev-latest` and one `noul` question per line: whether the quote documents that criterion. The probability is `answers.{criterion id}.noul`. At least 0.7 is documented, 0.3 or below is not documented, and a value between them needs a person to review. A missing answer or a failed call stays not configured. The desk prints that result as the TypeSafe sentence under the verdict. On the Rowe reply, that sentence says the neuro line is documented, the checklist is empty, and the verdict is Auth required. The original Rowe fax never quotes that line, so TypeSafe is not asked.
 
 No other host is called. The hackathon server has no referral or coverage resources, so faxes are not loaded from it.
 
@@ -164,7 +165,7 @@ The Angular routes are `/loop`, `/office`, `/desk`, `/gap`, and `/packet`.
 
 On `/office`, choose the Rowe fax, the Medicare lumbar fax, or case 0847. The Asked step shows only the checklist and the decision sentences. A paired `reply` in `samples/catalog.json` is what Reply sends. Medicare has no reply because that order is already complete. Done says the imaging center has a packet, or names the lines it is still waiting on.
 
-On `/desk`, the two script cards stay Dr. Rowe and screening mammography. Other orders is a list of the rest of the catalog, and each order shows the verdict from `GET /api/samples`. The decision sentences sit under the verdict. The bottom bar is still the next action. Open the imaging desk before sending from the office if you want that delivery to appear on its own. The desk ignores deliveries that were already stored when it opened.
+On `/desk`, the two script cards stay Dr. Rowe and screening mammography. Other orders is a list of the rest of the catalog, and each order shows the verdict from `GET /api/samples`. Choosing one loads `GET /api/samples/{id}` and posts the fax text to `POST /api/evaluations`. The decision sentences sit under the verdict. With `TYPESAFE_API_KEY` set, the Rowe reply in that list is Auth required. The bottom bar is still the next action. Open the imaging desk before sending from the office if you want that delivery to appear on its own. The desk ignores deliveries that were already stored when it opened.
 
 Regenerate the sample PDFs from the text faxes. The list is `SamplePdfs` in `src/Api/Program.cs`.
 
@@ -216,7 +217,7 @@ Several rules can share a CPT. A rule may set `payerMatch`, a regex run against 
 
 `TextExtractor` reads an upload in order: the text layer the desk writes, then Gemini for scans. A PDF the desk wrote never reaches Gemini. `POST /api/evaluations` takes an optional `textOrigin`. The desk sends `gemini` for a transcribed scan so the transcript decisions come first. Tests in `src/Api.Tests/TextExtractionTests.cs` use a fake transcriber and a fake HTTP handler. They make no Gemini calls.
 
-`ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Each evaluation adds a `rule` decision. A semantic row with no quote adds "TypeSafe was not asked." A quoted semantic row adds one TypeSafe sentence: documented, not documented, needs a person to review, or not configured. Not configured cannot complete the packet.
+`ReferralEngine.StatusFor` ignores a model result when the fax has no matching span. Each evaluation adds a `rule` decision. A semantic row with no quote adds "TypeSafe was not asked." A quoted semantic row adds one TypeSafe sentence: documented, not documented, needs a person to review, or not configured. Not configured cannot complete the packet. `TypeSafeJudge` reads `answers` and still accepts an older `nouls` body. `src/Api.Tests/TypeSafeJudgeTests.cs` checks the 0.7 and 0.3 thresholds against that `answers` shape.
 
 Tests in `src/Api.Tests/ReferralEngineTests.cs` cover the Rowe checklist, the not-asked sentence, the judged Rowe reply, the Medicare rule sentence, a knee x-ray with no Valley Health line, screening mammography, CT head, an unknown CPT, and the PDF round trip. `src/Api.Tests/SampleCatalogTests.cs` runs every sample fax against `expected-verdicts.json`, checks that every fax is in the catalog, checks reply ids, checks the committed PDFs against their text, and checks payer selection. Add an entry to `expected-verdicts.json` when you add a sample.
 

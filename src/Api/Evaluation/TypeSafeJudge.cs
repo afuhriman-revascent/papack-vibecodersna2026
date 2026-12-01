@@ -58,7 +58,8 @@ public sealed class TypeSafeJudge(HttpClient http, IConfiguration configuration)
 
     private static ClinicalJudgment ReadNoul(JsonElement root, string id)
     {
-        if (!root.TryGetProperty("nouls", out var nouls) || !nouls.TryGetProperty(id, out var item))
+        // Current responses key judgments under "answers". Older responses used "nouls".
+        if (!TryGetAnswer(root, id, out var item))
         {
             return ClinicalJudgment.NotConfigured;
         }
@@ -79,5 +80,19 @@ public sealed class TypeSafeJudge(HttpClient http, IConfiguration configuration)
         }
 
         return ClinicalJudgment.NeedsReview;
+    }
+
+    private static bool TryGetAnswer(JsonElement root, string id, out JsonElement item)
+    {
+        foreach (var name in new[] { "answers", "nouls" })
+        {
+            if (root.TryGetProperty(name, out var group) && group.TryGetProperty(id, out item))
+            {
+                return true;
+            }
+        }
+
+        item = default;
+        return false;
     }
 }

@@ -12,3 +12,4 @@ Read the files in this sequence:
 The figures show the Dr. Rowe lumbar MRI sample.
 These figures were captured on 1 December 2026.
 TypeSafe has no key in these figures.
+With a key, the quoted reply line is documented and the verdict can be Auth required.

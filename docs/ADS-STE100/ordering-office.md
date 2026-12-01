@@ -43,6 +43,7 @@ Figure 4 shows the result after the reply.
 TypeSafe read the quoted line.
 The sentence says that the line is not configured.
 The packet is not complete.
+With a TypeSafe key, the sentence says that the line is documented.
 
 ## Figures
 

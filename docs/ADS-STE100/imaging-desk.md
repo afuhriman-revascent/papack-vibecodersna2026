@@ -38,6 +38,8 @@ If the line is missing, the sentence says that TypeSafe was not asked.
 That missing line stays missing.
 If TypeSafe has no key, the sentence says that the line is not configured.
 A not configured result does not complete the packet.
+With a TypeSafe key, a quoted line can be documented.
+The packet can then be complete.
 
 ## The Rowe sample
 
