@@ -39,6 +39,7 @@ builder.Services.AddSingleton(catalog);
 builder.Services.AddSingleton(engine);
 builder.Services.AddSingleton(prints);
 builder.Services.AddSingleton(samples);
+builder.Services.AddSingleton(new SampleStatusCache(engine, catalog, samplesPath));
 builder.Services.AddSingleton(gate);
 builder.Services.AddHttpClient<SiimClient>();
 builder.Services.AddHttpClient<IClinicalJudge, TypeSafeJudge>();
@@ -51,8 +52,19 @@ var app = builder.Build();
 
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
 
-app.MapGet("/api/samples", (List<SampleFax> sampleList) =>
-    sampleList.Select(sample => new { sample.Id, sample.Title, sample.PatientId, sample.Demo, sample.Reply }));
+app.MapGet("/api/samples", async (List<SampleFax> sampleList, SampleStatusCache statusCache, IClinicalJudge judge, CancellationToken cancellationToken) =>
+{
+    var statuses = await statusCache.GetAsync(sampleList, judge, cancellationToken);
+    return sampleList.Select(sample => new
+    {
+        sample.Id,
+        sample.Title,
+        sample.PatientId,
+        sample.Demo,
+        sample.Reply,
+        Status = statuses.TryGetValue(sample.Id, out var status) ? status : null,
+    });
+});
 
 app.MapGet("/api/samples/{id}", (string id, List<SampleFax> sampleList) =>
 {

@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatTableModule } from '@angular/material/table';
@@ -27,6 +28,7 @@ import { chipClass, citedLineNumbers, faxLines, officeLabel, statusLabel } from 
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    MatSelectModule,
     MatStepperModule,
     MatTableModule,
     Shell,
@@ -52,6 +54,8 @@ export class Desk {
   >([]);
   readonly patientName = signal<string | null>(null);
   readonly others = signal<SampleSummary[]>([]);
+  readonly selectedOther = signal<string | null>(null);
+  readonly selectedSample = computed(() => this.others().find((item) => item.id === this.selectedOther()) ?? null);
   readonly trace = this.pack.trace;
   readonly step = this.pack.deskStep;
   readonly chipClass = chipClass;
@@ -116,6 +120,16 @@ export class Desk {
     // The linear stepper ignores a new index until the previous step is marked
     // complete, which happens on the next turn.
     setTimeout(() => this.pack.deskStep.set(index));
+  }
+
+  pickOther(id: string): void {
+    this.selectedOther.set(id);
+    this.load(id);
+  }
+
+  // Same colors as the verdict chip on the Gaps step.
+  verdictChip(verdict: string): string {
+    return chipClass(verdict === 'Auth not required' ? 'met' : verdict === 'Auth required' ? 'unknown' : 'blocking');
   }
 
   load(id: string): void {
