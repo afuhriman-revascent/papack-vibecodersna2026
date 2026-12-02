@@ -16,18 +16,6 @@
             <h2>Start with the fax in front of you.</h2>
             <p>Load a sample, upload a PDF, or paste the text. Then read it.</p>
           </div>
-          <div class="choice-grid">
-            <button type="button" class="choice pp-card" (click)="load('rowe-lumbar')">
-              <span class="eyebrow">Five-minute demo</span>
-              <span class="name">Dr. Rowe lumbar MRI</span>
-              <span class="meta">Jean SIIM · CPT 72148 · two blocking gaps and one unknown</span>
-            </button>
-            <button type="button" class="choice pp-card" (click)="load('screening-mammo')">
-              <span class="eyebrow">Second sample</span>
-              <span class="name">Screening mammography</span>
-              <span class="meta">Sally SIIM · CPT 77067 · auth not required when age and screening are cited</span>
-            </button>
-          </div>
           @if (others().length) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="other-orders">
               <mat-label>Choose an Order</mat-label>
@@ -39,7 +27,7 @@
                 <mat-select-trigger>
                   @if (selectedSample(); as chosen) {
                     <span class="order-option">
-                      <span class="order-title">@if (isDemo(chosen.id)) {<span class="demo-tag">Demo</span>}{{ chosen.title }}</span>
+                      <span class="order-title">{{ chosen.title }}@if (isDemo(chosen.id)) {<span class="demo-tag">Demo</span>}</span>
                       @if (chosen.status) {
                         <span [class]="verdictChip(chosen.status)">{{ chosen.status }}</span>
                       }
@@ -49,7 +37,7 @@
                 @for (sample of others(); track sample.id) {
                   <mat-option [value]="sample.id">
                     <span class="order-option">
-                      <span class="order-title">@if (isDemo(sample.id)) {<span class="demo-tag">Demo</span>}{{ sample.title }}</span>
+                      <span class="order-title">{{ sample.title }}@if (isDemo(sample.id)) {<span class="demo-tag">Demo</span>}</span>
                       @if (sample.status) {
                         <span [class]="verdictChip(sample.status)">{{ sample.status }}</span>
                       }

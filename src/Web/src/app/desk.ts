@@ -32,7 +32,7 @@ import {
   verdictChipClass,
 } from './workflow';
 
-// The orders on the two cards on the Fax step. They are tagged DEMO in the order list.
+// The two demo orders. They lead the order list on the Fax step and are tagged DEMO.
 const DEMO_ORDERS = ['rowe-lumbar', 'screening-mammo'];
 
 @Component({
@@ -132,7 +132,7 @@ export class Desk {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.pollDeliveries());
     this.pack.samples().subscribe((items) => {
-      // The two demo orders lead the list, in the same order as the cards above it.
+      // The two demo orders lead the list.
       const demos = DEMO_ORDERS.flatMap((id) => items.filter((item) => item.id === id));
       this.others.set([...demos, ...items.filter((item) => !DEMO_ORDERS.includes(item.id))]);
     });
