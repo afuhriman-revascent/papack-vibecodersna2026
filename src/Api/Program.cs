@@ -29,6 +29,10 @@ if (!string.IsNullOrWhiteSpace(hostPort) && string.IsNullOrWhiteSpace(Environmen
 builder.Services.AddHttpClient();
 
 var root = FindRoot(builder.Environment.ContentRootPath);
+
+// Keys can come from a .env file: the repo's own .env first, then a Render secret file at /etc/secrets/.env.
+// A real environment variable or appsettings value always wins over the file. Values are never logged.
+LoadDotEnv(builder.Configuration, [Path.Combine(root, ".env"), "/etc/secrets/.env"]);
 var rulesPath = FirstExisting(builder.Configuration["Paths:Rules"], Path.Combine(root, "rules"));
 var samplesPath = FirstExisting(builder.Configuration["Paths:Samples"], Path.Combine(root, "samples"));
 var dataPath = FirstExisting(builder.Configuration["Paths:Data"], Path.Combine(root, "data"));
@@ -245,6 +249,65 @@ static string FindRoot(string start)
     }
 
     return start;
+}
+
+// Reads KEY=VALUE lines from the first .env file that exists and can be read. Blank lines and # comments
+// are skipped, a leading "export " is allowed, and matching quotes around a value are removed.
+static void LoadDotEnv(ConfigurationManager configuration, string[] candidates)
+{
+    foreach (var path in candidates)
+    {
+        string[] lines;
+        try
+        {
+            if (!File.Exists(path))
+            {
+                continue;
+            }
+
+            lines = File.ReadAllLines(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            continue;
+        }
+
+        var values = new Dictionary<string, string?>();
+        foreach (var raw in lines)
+        {
+            var line = raw.Trim();
+            if (line.Length == 0 || line.StartsWith('#'))
+            {
+                continue;
+            }
+
+            if (line.StartsWith("export ", StringComparison.Ordinal))
+            {
+                line = line["export ".Length..].TrimStart();
+            }
+
+            var equals = line.IndexOf('=');
+            if (equals <= 0)
+            {
+                continue;
+            }
+
+            var key = line[..equals].Trim();
+            var value = line[(equals + 1)..].Trim();
+            if (value.Length >= 2 && (value[0] == '"' || value[0] == '\'') && value[^1] == value[0])
+            {
+                value = value[1..^1];
+            }
+
+            if (string.IsNullOrEmpty(configuration[key]))
+            {
+                values[key] = value;
+            }
+        }
+
+        configuration.AddInMemoryCollection(values);
+        return;
+    }
 }
 
 static string FirstExisting(string? configured, string fallback) =>
