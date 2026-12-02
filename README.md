@@ -69,11 +69,14 @@ The rule engine writes one sentence every time it selects a rule, including when
 ```
 .
 ├── compose.yaml
+├── Dockerfile          Single image for one-container hosts
+├── render.yaml         Blueprint for that image
 ├── deploy/nginx.conf
 ├── certs/              Extra trusted roots for the API and agent images
 ├── docs/ADS-STE100/    Procedures for both desks
-├── rules/
+├── rules/              Eleven payer rule files
 ├── samples/
+├── scripts/setup-mac-printer.sh
 ├── src/Api/            ASP.NET Core evaluation API
 ├── src/Agent/          PDF print-job watcher
 ├── src/Web/            Angular Material desk
@@ -106,7 +109,7 @@ The rule engine writes one sentence every time it selects a rule, including when
 | `samples/lumbar-npi-missing.txt`, `samples/mri-brain-no-contrast.txt` | One blocking gap each: NPI, contrast. |
 | `samples/messy-lumbar-ocr.txt` | OCR-damaged labels. A known parser gap: present NPI and Member ID read as missing. |
 | `samples/messy-knee-handwritten.txt` | Shorthand fax (Rt, Mbr ID, CPT#, wks) that the knee rule still reads. |
-| `samples/*.pdf` | Text-layer PDFs of the Rowe and 0847 faxes and their replies for the print agent. `scanned-no-text.pdf` has no text layer. With Gemini unset, intake returns 422 and the agent moves the file to `rejected`. A rejected Gemini key or model returns 503 and the file stays in the inbox. An empty transcript also returns 422. |
+| `samples/*.pdf` | Text-layer PDFs of the Rowe and 0847 faxes and their replies for the print agent. `scanned-no-text.pdf` has no text layer. A text-layer PDF is read on the desk. A scan goes to Gemini and then to local OCR. Status codes are in External services and Background work. |
 | `certs/` | PEM roots trusted by the API and agent images. `*.crt` is gitignored. See `certs/README.md`. |
 | `docs/ADS-STE100/` | Procedures for the ordering office and the imaging desk, with figures. |
 | `src/Api/Evaluation/SampleStatusCache.cs` | Verdict for each sample, computed once for the Other orders list. |
@@ -118,6 +121,27 @@ The rule engine writes one sentence every time it selects a rule, including when
 | `src/Web/src/app/office.html` | Ordering-office desk. Send an order, see the ask, send the reply. |
 | `src/Web/src/app/loop.html` | Problem page: today's denial loop beside the same-day path. |
 | `src/Web/src/styles.scss` | Material theme, local Roboto and Material Icons, cards, and the step bar. |
+| `src/Agent/Worker.cs` | Watches the inbox and posts each settled PDF to `/api/intake`. |
+| `src/Agent/PdfPrinter.cs` | Starts `ippeveprinter` on macOS when `START_PRINTER` is not `false`. |
+| `scripts/setup-mac-printer.sh` | Adds the macOS queue `PA-Pack` that points at that printer. |
+
+## Rules
+
+Eleven rule files are in `rules/`. Several can share a CPT. A rule with `payerMatch` wins when the fax matches that pattern. Otherwise the engine uses the rule for that CPT with no `payerMatch`. CPT 73562 with no Valley Health line has no rule on file.
+
+| Id | Payer | Exam | CPT | Outcome | Selected when |
+| --- | --- | --- | --- | --- | --- |
+| `LOW-BACK-004` | Demo Commercial | MRI lumbar spine | 72148 | Auth required | Default for 72148. The neuro row is semantic. |
+| `LOW-BACK-MEDICARE-008` | Demo Medicare Advantage | MRI lumbar spine | 72148 | Auth required | The fax names Harborline or Medicare. No red-flag row. |
+| `SCREEN-MAMMO-002` | Demo Commercial | Screening mammography | 77067 | Auth not required | Age is at least 40 and the exam is screening. |
+| `CT-HEAD-003` | Demo Commercial | CT head | 70450 | Auth required | An acute indication is cited. |
+| `KNEE-MRI-005` | Demo Commercial | MRI knee | 73721, 73722, 73723 | Auth required | Default knee MRI rule. |
+| `KNEE-MRI-VALLEY-011` | Valley Health Plan | MRI knee | 73721 | Auth required | The fax names Valley Health. |
+| `KNEE-XRAY-VALLEY-012` | Valley Health Plan | X-ray knee | 73562 | Auth not required | The fax names Valley Health. |
+| `CT-SINUS-006` | Demo Commercial | CT sinus | 70486, 70487, 70488 | Auth required | Default sinus rule. |
+| `SINUS-CT-NORTHSTAR-005` | Northstar Commercial | CT paranasal sinuses | 70486 | Auth required | The fax names Northstar. |
+| `MRI-BRAIN-007` | Demo Commercial | MRI brain | 70551, 70552, 70553 | Auth required | Default brain MRI rule. |
+| `MRI-BRAIN-STATECARE-007` | StateCare Medicaid | MRI brain without contrast | 70551 | Auth required | The fax names StateCare. The prior-imaging row is semantic. |
 
 ## Prerequisites
 
@@ -204,11 +228,30 @@ dotnet run --project src/Api -- write-sample
 
 ## Background work
 
-`PaPack.Agent` polls `WATCH_PATH` every two seconds. It uploads a PDF only after the file size has stayed the same for a second. The upload is one `POST` to `INTAKE_URL`: multipart field `file` is the PDF, field `office` is the office name, and header `X-Intake-Token` is the shared secret. The client uses the scheme in that URL. The local desk is plain HTTP. A public test site receives jobs only after `INTAKE_URL` is set to that site, and the URL starts with `https://` when the site does.
+`PaPack.Agent` is a .NET worker. It polls `WATCH_PATH` every two seconds for `*.pdf`. A file is uploaded only after its size has stayed the same for one second and the file can be opened exclusively, so a spool that is still writing is left alone. The upload is one `POST` to `INTAKE_URL`. The multipart field `file` is the PDF, the field `office` is `OFFICE_NAME`, and the header `X-Intake-Token` is `INTAKE_TOKEN`. The client uses the scheme in `INTAKE_URL`. The local desk is plain HTTP. A public desk receives jobs only after `INTAKE_URL` is that desk's `/api/intake` URL, and the URL starts with `https://` when the desk does. One upload waits up to 3 minutes. The agent does not read rules and does not call TypeSafe or Gemini. The desk does that after intake.
 
-A `200` moves the file to the `sent` folder beside the inbox. A `422` (no text could be read), `413` (too large) or `415` (unsupported type) moves it to `rejected`. Any other status, including `401` and `503`, leaves the file in the inbox. The next try waits 5 seconds, then doubles up to 5 minutes, so an outage does not resend the file every pass. One upload waits up to 3 minutes for the desk. The agent does not read rules and does not call TypeSafe.
+| Intake status | What the agent does |
+| --- | --- |
+| `200` | Moves the PDF to the `sent` folder beside the inbox. |
+| `422`, `413`, `415` | Moves it to `rejected`. `422` means no text could be read, `413` means the file is over 14 MB, and `415` means the type is unsupported. |
+| `401`, `503`, and any other status | Leaves the file in the inbox. The next try waits 5 seconds, then 10, 20, 40, and so on, up to 5 minutes. |
+| Network error or timeout | Same backoff. The file stays in the inbox. |
 
-On macOS the same process starts a PDF printer with `ippeveprinter` on `127.0.0.1:8631` and writes each job into the inbox. Set `START_PRINTER=false` to watch a folder only. Compose does that. Do not run the Compose agent and `dotnet run --project src/Agent` at the same time. Both would upload the same file.
+Unset, `WATCH_PATH` is `data/inbox` under the current directory, `INTAKE_URL` is `http://localhost:8080/api/intake`, `OFFICE_NAME` is `Rowe Orthopedics`, and `PRINTER_PORT` is `8631`. Compose sets the watch path to `/data/inbox`, the intake URL to `http://api:8080/api/intake`, and `START_PRINTER` to `false`.
+
+### PDF printer
+
+On macOS, when `START_PRINTER` is not `false` and `/usr/bin/ippeveprinter` exists, the same process starts a PDF printer. It listens on `127.0.0.1:8631` and writes each finished job into `WATCH_PATH`. The process arguments are `-f application/pdf -F application/pdf -d <inbox> -k -p 8631 -r off`, and the printer name is `PA Pack`. `-d` is the spool directory. The agent does not start the printer on other operating systems, or when `START_PRINTER=false`.
+
+`scripts/setup-mac-printer.sh` checks that something is listening on port 8631, then runs `lpadmin` once. That adds a queue named `PA-Pack` with the device URI `ipp://127.0.0.1:8631/ipp/print`. The script asks for an administrator password. Later prints use that queue:
+
+```bash
+lp -d PA-Pack samples/rowe-lumbar.pdf
+```
+
+Finished jobs land in `data/sent`. A Windows office can drop PDFs in the same inbox later. This repository does not install a Windows printer.
+
+Do not run the Compose agent and `dotnet run --project src/Agent` at the same time. Both would upload the same file. The host commands are in Deployment.
 
 ## Deployment
 
