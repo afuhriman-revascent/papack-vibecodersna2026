@@ -61,6 +61,21 @@ export class PackService {
   readonly trace = signal<EvaluationTrace | null>(null);
   readonly deskStep = signal(0);
   readonly furthest = signal(0);
+  // The sample order list, fetched once when the app starts so the desk has it right away.
+  readonly sampleList = signal<SampleSummary[]>([]);
+  private samplesRequested = false;
+
+  preloadSamples(): void {
+    if (this.samplesRequested) {
+      return;
+    }
+    this.samplesRequested = true;
+    this.samples().subscribe({
+      next: (items) => this.sampleList.set(items),
+      // Let the next caller try again.
+      error: () => (this.samplesRequested = false),
+    });
+  }
 
   /** Staff mark one open line as handled. The stamp goes on the row and in the decisions. */
   override(criterionId: string, staff: string, note: string): void {

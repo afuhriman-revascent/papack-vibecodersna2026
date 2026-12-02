@@ -72,7 +72,12 @@ export class Desk {
     { id: string; started: string | null; description: string | null; modalities: string }[]
   >([]);
   readonly patientName = signal<string | null>(null);
-  readonly others = signal<SampleSummary[]>([]);
+  // The two demo orders lead the list.
+  readonly others = computed<SampleSummary[]>(() => {
+    const items = this.pack.sampleList();
+    const demos = DEMO_ORDERS.flatMap((id) => items.filter((item) => item.id === id));
+    return [...demos, ...items.filter((item) => !DEMO_ORDERS.includes(item.id))];
+  });
   readonly selectedOther = signal<string | null>(null);
   readonly selectedSample = computed(() => this.others().find((item) => item.id === this.selectedOther()) ?? null);
   readonly trace = this.pack.trace;
@@ -131,11 +136,8 @@ export class Desk {
     interval(4000)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.pollDeliveries());
-    this.pack.samples().subscribe((items) => {
-      // The two demo orders lead the list.
-      const demos = DEMO_ORDERS.flatMap((id) => items.filter((item) => item.id === id));
-      this.others.set([...demos, ...items.filter((item) => !DEMO_ORDERS.includes(item.id))]);
-    });
+    // Already loaded at startup. This only fetches again if that request failed.
+    this.pack.preloadSamples();
   }
 
   passed(index: number): boolean {
