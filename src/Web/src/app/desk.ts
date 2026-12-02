@@ -67,6 +67,7 @@ export class Desk {
   readonly busy = signal(false);
   readonly scanning = signal(false);
   readonly columns = ['ruleId', 'section', 'sentence', 'status', 'line', 'quote'];
+  readonly studyColumns = ['started', 'modalities', 'description', 'id'];
   readonly studies = signal<
     { id: string; started: string | null; description: string | null; modalities: string }[]
   >([]);

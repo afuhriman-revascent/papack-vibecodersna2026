@@ -631,6 +631,15 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
   background: transparent;
 }
 
+/* Prior studies sit above the citations table on the Citations step, with room between the two. */
+.prior-studies {
+  margin: 20px 0 32px;
+}
+
+.prior-studies h2 {
+  margin-bottom: 12px;
+}
+
 .pp-table td,
 .pp-table th {
   white-space: normal;

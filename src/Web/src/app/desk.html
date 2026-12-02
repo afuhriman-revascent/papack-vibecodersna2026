@@ -142,12 +142,30 @@
               </button>
             </div>
             @if (studies().length) {
-              <h2>Prior studies{{ patientName() ? ' for ' + patientName() : '' }}</h2>
-              <ul class="study-list">
-                @for (study of studies(); track study.id) {
-                  <li>{{ study.modalities }} {{ study.description }} {{ study.started }}</li>
-                }
-              </ul>
+              <section class="prior-studies">
+                <h2>Prior studies{{ patientName() ? ' for ' + patientName() : '' }}</h2>
+                <table mat-table [dataSource]="studies()" class="pp-table">
+                  <ng-container matColumnDef="started">
+                    <th mat-header-cell *matHeaderCellDef>Date</th>
+                    <td mat-cell *matCellDef="let study">{{ study.started || '-' }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="modalities">
+                    <th mat-header-cell *matHeaderCellDef>Modality</th>
+                    <td mat-cell *matCellDef="let study">{{ study.modalities || '-' }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="description">
+                    <th mat-header-cell *matHeaderCellDef>Description</th>
+                    <td mat-cell *matCellDef="let study" [class.not-on-fax]="!study.description">{{ study.description || '- not recorded.' }}</td>
+                  </ng-container>
+                  <ng-container matColumnDef="id">
+                    <th mat-header-cell *matHeaderCellDef>Study ID</th>
+                    <td mat-cell *matCellDef="let study">{{ study.id || '-' }}</td>
+                  </ng-container>
+                  <tr mat-header-row *matHeaderRowDef="studyColumns"></tr>
+                  <tr mat-row *matRowDef="let study; columns: studyColumns"></tr>
+                </table>
+              </section>
+              <h2>Policy file</h2>
             }
             <table mat-table [dataSource]="current.criteria" class="pp-table">
               <ng-container matColumnDef="ruleId">
