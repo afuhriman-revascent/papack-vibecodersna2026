@@ -93,6 +93,7 @@ public sealed class ReferralEngine
             Detail = detail,
             RuleId = rule.Pack.Id,
             Exam = rule.Pack.Exam,
+            Outcome = rule.Pack.Outcome,
             Source = source,
             OfficeName = officeName,
             PatientId = patientId,

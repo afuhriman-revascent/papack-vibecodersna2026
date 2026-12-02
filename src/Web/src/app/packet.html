@@ -28,6 +28,9 @@
               } @else {
                 - not on the fax.
               }
+              @if (row.overriddenBy) {
+                <br />{{ overrideStamp(row) }}
+              }
             </li>
           }
         </ol>

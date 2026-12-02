@@ -28,6 +28,10 @@ public sealed class EvaluationTrace
     public required string Detail { get; init; }
     public string? RuleId { get; init; }
     public string? Exam { get; init; }
+
+    // The rule's outcome when every line is met: "auth-required" or "auth-not-required".
+    // The desk uses it to show the verdict after staff override the last open line.
+    public string? Outcome { get; init; }
     public string Source { get; init; } = "paste";
     public string? OfficeName { get; init; }
     public DateTimeOffset? ArrivedAt { get; init; }

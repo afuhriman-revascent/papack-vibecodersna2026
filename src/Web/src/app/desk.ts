@@ -14,11 +14,23 @@ import { MatStepperModule } from '@angular/material/stepper';
 import { MatTableModule } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { interval } from 'rxjs';
-import { PackService, SampleSummary } from './pack.service';
+import { CriterionRow, PackService, SampleSummary } from './pack.service';
+import { OverrideDialog, OverrideResult } from './override-dialog';
 import { RuleDialog } from './rule-dialog';
 import { Shell } from './shell';
 import { GapLetter } from './gap-letter';
-import { chipClass, citedLineNumbers, faxLines, gapText, isUnknown, officeLabel, statusLabel, verdictChipClass } from './workflow';
+import {
+  canOverride,
+  chipClass,
+  citedLineNumbers,
+  faxLines,
+  gapText,
+  isUnknown,
+  officeLabel,
+  overrideStamp,
+  statusLabel,
+  verdictChipClass,
+} from './workflow';
 
 @Component({
   selector: 'app-desk',
@@ -65,9 +77,12 @@ export class Desk {
   readonly gapText = gapText;
   readonly isUnknown = isUnknown;
   readonly faxLines = faxLines;
+  readonly canOverride = canOverride;
+  readonly overrideStamp = overrideStamp;
 
   readonly office = computed(() => officeLabel(this.trace()));
   readonly gaps = computed(() => this.trace()?.checklist.length ?? 0);
+  readonly overrides = computed(() => (this.trace()?.criteria ?? []).filter((row) => !!row.overriddenBy));
   readonly citedLines = computed(() => citedLineNumbers(this.trace()?.criteria ?? []));
   readonly guidance = computed(() => {
     const trace = this.trace();
@@ -215,6 +230,24 @@ export class Desk {
       this.patientName.set(result.patientName);
       this.studies.set(result.studies);
     });
+  }
+
+  override(row: CriterionRow): void {
+    this.dialog
+      .open<OverrideDialog, { sentence: string; status: string }, OverrideResult>(OverrideDialog, {
+        data: { sentence: row.sentence, status: statusLabel(row.status) },
+        width: '480px',
+      })
+      .afterClosed()
+      .subscribe((result) => {
+        if (result) {
+          this.pack.override(row.criterionId, result.staff, result.note);
+        }
+      });
+  }
+
+  clearOverride(row: CriterionRow): void {
+    this.pack.clearOverride(row.criterionId);
   }
 
   gap(): void {

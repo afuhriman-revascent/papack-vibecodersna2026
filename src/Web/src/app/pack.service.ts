@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
+import { applyOverride, clearOverride } from './workflow';
 
 export interface CriterionRow {
   ruleId: string;
@@ -11,6 +12,11 @@ export interface CriterionRow {
   status: string;
   quote: string | null;
   line: number | null;
+  // Set only on the desk when staff override a line. The engine never sets these.
+  originalStatus?: string;
+  overriddenBy?: string;
+  overriddenAt?: string;
+  overrideNote?: string;
 }
 
 export interface Decision {
@@ -33,6 +39,7 @@ export interface EvaluationTrace {
   detail: string;
   ruleId: string | null;
   exam: string | null;
+  outcome?: string | null;
   source: string;
   officeName: string | null;
   arrivedAt: string | null;
@@ -54,6 +61,15 @@ export class PackService {
   readonly trace = signal<EvaluationTrace | null>(null);
   readonly deskStep = signal(0);
   readonly furthest = signal(0);
+
+  /** Staff mark one open line as handled. The stamp goes on the row and in the decisions. */
+  override(criterionId: string, staff: string, note: string): void {
+    this.trace.update((trace) => (trace ? applyOverride(trace, criterionId, staff, note) : trace));
+  }
+
+  clearOverride(criterionId: string): void {
+    this.trace.update((trace) => (trace ? clearOverride(trace, criterionId) : trace));
+  }
 
   samples() {
     return this.http.get<SampleSummary[]>('/api/samples');

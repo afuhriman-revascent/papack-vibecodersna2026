@@ -159,6 +159,15 @@
                 <th mat-header-cell *matHeaderCellDef>Status</th>
                 <td mat-cell *matCellDef="let row">
                   <span [class]="chipClass(row.status)">{{ statusLabel(row.status) }}</span>
+                  @if (row.overriddenBy) {
+                    <span class="override-stamp">{{ overrideStamp(row) }}</span>
+                    <button mat-button type="button" class="override-btn" (click)="clearOverride(row)">Clear override</button>
+                  } @else if (canOverride(row)) {
+                    <button mat-button type="button" class="override-btn" (click)="override(row)">
+                      <mat-icon>edit_note</mat-icon>
+                      Override with note
+                    </button>
+                  }
                 </td>
               </ng-container>
               <ng-container matColumnDef="line">
@@ -198,6 +207,14 @@
               <ol class="letter-list">
                 @for (item of current.checklist; track item.criterionId) {
                   <li>{{ statusLabel(item.status) }}: {{ item.sentence }}</li>
+                }
+              </ol>
+            }
+            @if (overrides().length) {
+              <h2>Staff overrides</h2>
+              <ol class="letter-list">
+                @for (item of overrides(); track item.criterionId) {
+                  <li>{{ item.sentence }} {{ overrideStamp(item) }}</li>
                 }
               </ol>
             }

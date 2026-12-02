@@ -4,7 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { PackService } from './pack.service';
 import { Shell } from './shell';
-import { citedLineNumbers, faxLines, gapText } from './workflow';
+import { citedLineNumbers, faxLines, gapText, overrideStamp } from './workflow';
 
 @Component({
   selector: 'app-packet',
@@ -16,6 +16,7 @@ export class Packet {
   private readonly route = inject(ActivatedRoute);
   private readonly citedLines = citedLineNumbers(this.pack.trace()?.criteria ?? []);
   readonly gapText = gapText;
+  readonly overrideStamp = overrideStamp;
 
   constructor() {
     afterNextRender(() => {
