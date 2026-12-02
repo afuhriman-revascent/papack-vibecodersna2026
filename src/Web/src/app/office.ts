@@ -4,6 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatStepperModule } from '@angular/material/stepper';
+import { RouterLink } from '@angular/router';
 import { EvaluationTrace, PackService, SampleSummary } from './pack.service';
 import { Shell } from './shell';
 import { chipClass, gapText, isUnknown, statusLabel } from './workflow';
@@ -18,7 +19,7 @@ interface Story {
 
 @Component({
   selector: 'app-office',
-  imports: [Shell, MatButtonModule, MatStepperModule, MatProgressSpinnerModule],
+  imports: [Shell, MatButtonModule, MatStepperModule, MatProgressSpinnerModule, RouterLink],
   templateUrl: './office.html',
 })
 export class Office {

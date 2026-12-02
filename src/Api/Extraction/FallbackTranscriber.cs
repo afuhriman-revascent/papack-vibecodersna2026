@@ -12,13 +12,14 @@ public sealed class FallbackTranscriber(ITextTranscriber primary, ITextTranscrib
         var first = await primary.TranscribeAsync(content, mimeType, cancellationToken);
         if (first.Status == TranscriptionStatus.Read)
         {
+            logger.LogInformation("Text extraction used Gemini.");
             return first;
         }
 
         var second = await backup.TranscribeAsync(content, mimeType, cancellationToken);
         if (second.Status == TranscriptionStatus.Read)
         {
-            logger.LogInformation("Gemini could not read a scan ({Status}). Local OCR read it.", first.Status);
+            logger.LogInformation("Text extraction used Tesseract (local OCR). Gemini status: {Status}.", first.Status);
             var reason = first.Status switch
             {
                 TranscriptionStatus.NotConfigured => "Gemini is not configured, so local OCR (Tesseract) read this scan.",
@@ -29,6 +30,11 @@ public sealed class FallbackTranscriber(ITextTranscriber primary, ITextTranscrib
             };
             return second with { Detail = string.IsNullOrWhiteSpace(second.Detail) ? reason : $"{reason} {second.Detail}" };
         }
+
+        logger.LogWarning(
+            "Text extraction failed. Gemini status: {GeminiStatus}. Tesseract status: {TesseractStatus}.",
+            first.Status,
+            second.Status);
 
         // Neither read it. An outage is worth retrying later. Otherwise there is simply no text.
         if (first.Status == TranscriptionStatus.Unavailable || second.Status == TranscriptionStatus.Unavailable)

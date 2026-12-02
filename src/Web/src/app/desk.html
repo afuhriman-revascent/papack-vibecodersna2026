@@ -30,17 +30,16 @@
           </div>
           @if (others().length) {
             <mat-form-field appearance="outline" subscriptSizing="dynamic" class="other-orders">
-              <mat-label>Other orders</mat-label>
+              <mat-label>Choose an Order</mat-label>
               <mat-select
                 panelClass="other-orders-panel"
-                placeholder="Choose a sample order"
                 [value]="selectedOther()"
                 (selectionChange)="pickOther($event.value)"
               >
                 <mat-select-trigger>
                   @if (selectedSample(); as chosen) {
                     <span class="order-option">
-                      <span class="order-title">{{ chosen.title }}</span>
+                      <span class="order-title">@if (isDemo(chosen.id)) {<span class="demo-tag">Demo</span>}{{ chosen.title }}</span>
                       @if (chosen.status) {
                         <span [class]="verdictChip(chosen.status)">{{ chosen.status }}</span>
                       }
@@ -50,7 +49,7 @@
                 @for (sample of others(); track sample.id) {
                   <mat-option [value]="sample.id">
                     <span class="order-option">
-                      <span class="order-title">{{ sample.title }}</span>
+                      <span class="order-title">@if (isDemo(sample.id)) {<span class="demo-tag">Demo</span>}{{ sample.title }}</span>
                       @if (sample.status) {
                         <span [class]="verdictChip(sample.status)">{{ sample.status }}</span>
                       }
@@ -142,6 +141,14 @@
                 Prior studies
               </button>
             </div>
+            @if (studies().length) {
+              <h2>Prior studies{{ patientName() ? ' for ' + patientName() : '' }}</h2>
+              <ul class="study-list">
+                @for (study of studies(); track study.id) {
+                  <li>{{ study.modalities }} {{ study.description }} {{ study.started }}</li>
+                }
+              </ul>
+            }
             <table mat-table [dataSource]="current.criteria" class="pp-table">
               <ng-container matColumnDef="ruleId">
                 <th mat-header-cell *matHeaderCellDef>Rule</th>
@@ -181,14 +188,6 @@
               <tr mat-header-row *matHeaderRowDef="columns"></tr>
               <tr mat-row *matRowDef="let row; columns: columns"></tr>
             </table>
-            @if (studies().length) {
-              <h2>Prior studies{{ patientName() ? ' for ' + patientName() : '' }}</h2>
-              <ul class="study-list">
-                @for (study of studies(); track study.id) {
-                  <li>{{ study.modalities }} {{ study.description }} {{ study.started }}</li>
-                }
-              </ul>
-            }
           </section>
         }
       </mat-step>
@@ -236,6 +235,7 @@
   <div class="sticky-bar no-print">
     <div class="sticky-copy" role="status">{{ guidance() }}</div>
     <div class="sticky-actions">
+      <a mat-stroked-button routerLink="/office">Open the ordering office</a>
       @if (busy()) {
         <mat-spinner diameter="22"></mat-spinner>
       }

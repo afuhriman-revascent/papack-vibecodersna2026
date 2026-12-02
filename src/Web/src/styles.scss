@@ -542,6 +542,16 @@ button.mat-mdc-unelevated-button.pp-btn-primary:disabled {
   white-space: nowrap;
 }
 
+/* Same look as the eyebrow on the demo cards, inline before the order name. */
+.demo-tag {
+  margin-right: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--pp-primary);
+}
+
 /* Let the selected value use the full width so its status sits at the right edge, as in the list. */
 .other-orders .mat-mdc-select-value-text,
 .other-orders mat-select-trigger {

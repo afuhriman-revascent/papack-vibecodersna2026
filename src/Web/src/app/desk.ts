@@ -12,7 +12,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { MatStepperModule } from '@angular/material/stepper';
 import { MatTableModule } from '@angular/material/table';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { interval } from 'rxjs';
 import { CriterionRow, PackService, SampleSummary } from './pack.service';
 import { OverrideDialog, OverrideResult } from './override-dialog';
@@ -32,6 +32,9 @@ import {
   verdictChipClass,
 } from './workflow';
 
+// The orders on the two cards on the Fax step. They are tagged DEMO in the order list.
+const DEMO_ORDERS = ['rowe-lumbar', 'screening-mammo'];
+
 @Component({
   selector: 'app-desk',
   imports: [
@@ -44,6 +47,7 @@ import {
     MatSelectModule,
     MatStepperModule,
     MatTableModule,
+    RouterLink,
     GapLetter,
     Shell,
   ],
@@ -77,6 +81,7 @@ export class Desk {
   readonly gapText = gapText;
   readonly isUnknown = isUnknown;
   readonly faxLines = faxLines;
+  readonly isDemo = (id: string) => DEMO_ORDERS.includes(id);
   readonly canOverride = canOverride;
   readonly overrideStamp = overrideStamp;
 
@@ -126,7 +131,9 @@ export class Desk {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.pollDeliveries());
     this.pack.samples().subscribe((items) => {
-      this.others.set(items.filter((item) => item.id !== 'rowe-lumbar' && item.id !== 'screening-mammo'));
+      // The two demo orders lead the list, in the same order as the cards above it.
+      const demos = DEMO_ORDERS.flatMap((id) => items.filter((item) => item.id === id));
+      this.others.set([...demos, ...items.filter((item) => !DEMO_ORDERS.includes(item.id))]);
     });
   }
 

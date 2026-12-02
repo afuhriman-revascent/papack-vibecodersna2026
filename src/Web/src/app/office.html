@@ -80,6 +80,7 @@
   <div class="sticky-bar no-print">
     <div class="sticky-copy" role="status">{{ guidance() }}</div>
     <div class="sticky-actions">
+      <a mat-stroked-button routerLink="/desk">Open the imaging desk</a>
       @if (busy()) {
         <mat-spinner diameter="22"></mat-spinner>
       }
